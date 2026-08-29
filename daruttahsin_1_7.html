@@ -1,0 +1,2452 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Daruttahsin — Aplikasi Tahfizh</title>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-storage-compat.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js" integrity="sha512-GsLlZN/3F2ErC5ifS5QtgpiJtWd43JWSuIgh7mbzZ8zBps+dvLusV+eNQATqgA/HdeKFVgA5v3S/cIrLF7QnIg==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;14..32,500;14..32,600;14..32,700;14..32,800&family=Sora:wght@600;700;800&family=IBM+Plex+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        :root {
+            --ink: #12151a;
+            --ink-soft: #565f66;
+            --ink-faint: #8b939a;
+            --bg: #f5f6f4;
+            --surface: #ffffff;
+            --surface-alt: #eef0ec;
+            --border: #e2e5df;
+            --primary: #0f6b4c;
+            --primary-hover: #0b5a3f;
+            --primary-soft: #e3f1ea;
+            --gold: #c98a2c;
+            --gold-soft: #faf0dc;
+            --danger: #d8483d;
+            --danger-soft: #fbeae8;
+            --info: #3457d5;
+            --info-soft: #e9edfc;
+            --radius: 14px;
+            --radius-sm: 10px;
+            --radius-lg: 20px;
+            --shadow: 0 1px 2px rgba(18,21,26,0.04), 0 10px 28px rgba(18,21,26,0.05);
+            --shadow-sm: 0 1px 2px rgba(18,21,26,0.05);
+            --transition: 0.18s cubic-bezier(0.4, 0, 0.2, 1);
+            --font-display: 'Sora', -apple-system, sans-serif;
+            --font-body: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+            --font: var(--font-body);
+            --sidebar-width: 264px;
+        }
+
+        html, body {
+            font-family: var(--font-body);
+            background: var(--bg);
+            color: var(--ink);
+            height: 100%;
+            overflow: hidden;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 10px; }
+
+        h1, h2, h3 { font-family: var(--font-display); letter-spacing: -0.01em; }
+
+        /* ============================================================
+           LOGIN PAGE
+           ============================================================ */
+        #loginPage {
+            position: fixed;
+            inset: 0;
+            z-index: 1000;
+            background-color: var(--bg);
+            background-image: radial-gradient(var(--border) 1px, transparent 1px);
+            background-size: 22px 22px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: opacity 0.4s ease, transform 0.4s ease;
+        }
+        #loginPage.hidden { opacity: 0; transform: scale(1.02); pointer-events: none; }
+
+        .login-card {
+            background: var(--surface);
+            padding: 44px 40px;
+            border-radius: var(--radius-lg);
+            border: 1px solid var(--border);
+            box-shadow: var(--shadow);
+            max-width: 400px;
+            width: 100%;
+            text-align: center;
+            animation: fadeUp 0.5s ease;
+        }
+        @keyframes fadeUp { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
+
+        .login-logo { margin-bottom: 8px; }
+        .login-logo .logo-arab { font-size: 1.6rem; font-weight: 600; color: var(--ink-faint); line-height: 1.2; letter-spacing: 1px; font-family: 'Times New Roman', serif; }
+        .login-logo .logo-en { font-family: var(--font-display); font-size: 1.7rem; font-weight: 700; color: var(--ink); letter-spacing: -0.02em; margin-top: 2px; }
+        .login-logo .logo-sub { font-size: 0.7rem; color: var(--gold); letter-spacing: 3px; text-transform: uppercase; margin-top: 4px; font-weight: 600; }
+
+        .login-card h2 { font-size: 1rem; font-weight: 600; color: var(--ink-soft); margin: 20px 0 22px; }
+
+        .login-card .form-group { text-align: left; margin-bottom: 14px; }
+        .login-card .form-group label { display: block; font-weight: 600; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--ink-faint); margin-bottom: 6px; }
+        .login-card .form-group input {
+            width: 100%; padding: 12px 14px; border: 1.5px solid var(--border); border-radius: var(--radius-sm);
+            font-size: 0.95rem; background: var(--bg); transition: var(--transition); font-family: var(--font-body);
+        }
+        .login-card .form-group input:focus { outline: none; border-color: var(--primary); background: var(--surface); box-shadow: 0 0 0 3px var(--primary-soft); }
+
+        .login-card .btn-login {
+            width: 100%; padding: 13px; border: none; border-radius: var(--radius-sm);
+            background: var(--ink); color: #fff; font-weight: 600; font-size: 0.9rem;
+            font-family: var(--font-body); cursor: pointer; transition: var(--transition); margin-top: 6px;
+        }
+        .login-card .btn-login:hover { background: var(--primary); }
+        .login-card .btn-login:disabled { opacity: 0.5; cursor: not-allowed; }
+        .login-card .login-error { color: var(--danger); font-size: 0.82rem; margin-top: 10px; min-height: 20px; font-weight: 500; }
+        .login-card .demo-hint {
+            margin-top: 22px; font-size: 0.75rem; color: var(--ink-soft); background: var(--surface-alt);
+            padding: 12px; border-radius: var(--radius-sm); text-align: left; line-height: 1.6;
+        }
+        .login-card .demo-hint strong { color: var(--ink); }
+
+        /* ============================================================
+           MAIN APP
+           ============================================================ */
+        #app { display: none; height: 100vh; width: 100%; overflow: hidden; position: relative; }
+        #app.active { display: flex; }
+
+        .sidebar {
+            position: fixed; top: 0; left: 0; width: var(--sidebar-width); height: 100%;
+            background: var(--surface); z-index: 100; transform: translateX(-100%);
+            transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1); display: flex; flex-direction: column;
+            border-right: 1px solid var(--border);
+        }
+        .sidebar.open { transform: translateX(0); }
+
+        .sidebar-header { padding: 26px 22px 18px; display: flex; align-items: center; gap: 12px; }
+        .sidebar-header .logo-sm { font-family: var(--font-display); font-size: 1.05rem; font-weight: 700; color: var(--ink); letter-spacing: -0.01em; line-height: 1.25; }
+        .sidebar-header .logo-sm .arab { font-size: 0.82rem; font-weight: 600; color: var(--ink-faint); display: block; font-family: 'Times New Roman', serif; }
+
+        .sidebar-role {
+            padding: 10px 16px; background: var(--primary-soft); margin: 4px 16px 12px;
+            border-radius: var(--radius-sm); font-size: 0.72rem; font-weight: 700; letter-spacing: 0.02em;
+            color: var(--primary); text-align: center; text-transform: uppercase;
+        }
+
+        .sidebar-nav { flex: 1; padding: 4px 14px; overflow-y: auto; }
+        .sidebar-nav button {
+            display: flex; align-items: center; gap: 12px; width: 100%; padding: 11px 14px; border: none;
+            background: transparent; border-radius: var(--radius-sm); font-family: var(--font-body);
+            font-weight: 600; font-size: 0.86rem; color: var(--ink-soft); cursor: pointer;
+            transition: var(--transition); text-align: left; margin-bottom: 2px;
+        }
+        .sidebar-nav button:hover { background: var(--surface-alt); color: var(--ink); }
+        .sidebar-nav button.active { background: var(--ink); color: #fff; }
+
+        .sidebar-footer { padding: 16px 20px 20px; border-top: 1px solid var(--border); }
+        .sidebar-footer button {
+            display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 12px; border: none;
+            background: transparent; border-radius: var(--radius-sm); font-family: var(--font-body);
+            font-weight: 600; font-size: 0.8rem; color: var(--danger); cursor: pointer; transition: var(--transition);
+        }
+        .sidebar-footer button:hover { background: var(--danger-soft); }
+
+        /* ============================================================
+           MAIN CONTENT
+           ============================================================ */
+        .main-content {
+            flex: 1; margin-left: 0; height: 100vh; overflow-y: auto;
+            transition: margin-left 0.3s cubic-bezier(0.4, 0, 0.2, 1); padding: 0 24px 100px; background: var(--bg);
+        }
+        .main-content.shifted { margin-left: var(--sidebar-width); }
+
+        .topbar {
+            display: flex; align-items: center; justify-content: space-between; padding: 20px 0 16px;
+            margin-bottom: 8px; position: sticky; top: 0; background: var(--bg); z-index: 10; gap: 12px;
+        }
+        .topbar .hamburger {
+            background: var(--surface); border: 1px solid var(--border); font-size: 1.1rem; cursor: pointer;
+            color: var(--ink); width: 38px; height: 38px; border-radius: var(--radius-sm);
+            transition: var(--transition); line-height: 1; display: flex; align-items: center; justify-content: center;
+        }
+        .topbar .hamburger:hover { border-color: var(--primary); color: var(--primary); }
+        .topbar .topbar-title { font-family: var(--font-display); font-weight: 700; font-size: 1.25rem; color: var(--ink); flex: 1; letter-spacing: -0.01em; }
+        .topbar .topbar-user {
+            font-size: 0.8rem; color: var(--ink-soft); background: var(--surface); border: 1px solid var(--border);
+            padding: 6px 8px 6px 16px; border-radius: 30px; display: flex; align-items: center; gap: 10px; font-weight: 500;
+        }
+        .topbar .topbar-user .role-badge { background: var(--ink); color: #fff; padding: 4px 12px; border-radius: 20px; font-size: 0.65rem; font-weight: 700; letter-spacing: 0.03em; text-transform: uppercase; }
+
+        /* ============================================================
+           CARDS
+           ============================================================ */
+        .card {
+            background: var(--surface); border-radius: var(--radius); padding: 22px 24px;
+            border: 1px solid var(--border); transition: var(--transition); margin-bottom: 16px;
+        }
+        .card-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; flex-wrap: wrap; gap: 8px; }
+        .card-header h3 { font-family: var(--font-display); font-size: 1.02rem; font-weight: 700; color: var(--ink); display: flex; align-items: center; gap: 8px; letter-spacing: -0.005em; }
+        .card-header .sub { font-size: 0.78rem; font-weight: 500; color: var(--ink-faint); }
+
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+        .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+        .grid-4 { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 12px; }
+
+        @media (max-width: 760px) {
+            .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+            .main-content { padding: 0 14px 80px; }
+            .sidebar { width: 280px; }
+            .main-content.shifted { margin-left: 0; }
+        }
+
+        .stat-item { display: flex; flex-direction: column; gap: 6px; }
+        .stat-label { font-size: 0.76rem; font-weight: 600; color: var(--ink-faint); display: flex; justify-content: space-between; }
+        .stat-bar { width: 100%; height: 7px; background: var(--surface-alt); border-radius: 20px; overflow: hidden; }
+        .stat-bar .fill { height: 100%; border-radius: 20px; background: var(--primary); transition: width 0.8s ease; }
+
+        /* Signature: mono progress ring, used on hero/detail progress displays */
+        .progress-ring {
+            --ring-size: 64px;
+            width: var(--ring-size); height: var(--ring-size); border-radius: 50%;
+            background: conic-gradient(var(--primary) calc(var(--ring-pct, 0) * 1%), var(--surface-alt) 0);
+            display: flex; align-items: center; justify-content: center; position: relative; flex-shrink: 0;
+        }
+        .progress-ring::before { content: ''; position: absolute; inset: 7px; border-radius: 50%; background: var(--surface); }
+        .progress-ring .ring-value { position: relative; font-family: var(--font-mono); font-weight: 600; font-size: 0.92rem; color: var(--ink); letter-spacing: -0.02em; }
+        .progress-ring.sm { --ring-size: 46px; }
+        .progress-ring.sm .ring-value { font-size: 0.68rem; }
+        .progress-ring.lg { --ring-size: 92px; }
+        .progress-ring.lg .ring-value { font-size: 1.15rem; }
+
+        .rating-stars { display: flex; gap: 2px; font-size: 1.1rem; letter-spacing: 2px; }
+        .rating-stars .star { color: var(--border); transition: var(--transition); }
+        .rating-stars .star.active { color: var(--gold); }
+
+        .badge-status { display: inline-block; padding: 4px 13px; border-radius: 20px; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.01em; }
+        .badge-status.sangat-baik { background: var(--primary-soft); color: var(--primary); }
+        .badge-status.baik { background: var(--info-soft); color: var(--info); }
+        .badge-status.cukup { background: var(--gold-soft); color: var(--gold); }
+        .badge-status.perlu { background: var(--danger-soft); color: var(--danger); }
+        .badge-status.belum { background: var(--danger-soft); color: var(--danger); }
+
+        .text-muted { color: var(--ink-faint); font-size: 0.85rem; }
+        .mt-8 { margin-top: 8px; } .mt-16 { margin-top: 16px; } .mb-8 { margin-bottom: 8px; }
+        .text-center { text-align: center; }
+        .flex-between { display: flex; justify-content: space-between; align-items: center; }
+        .gap-8 { gap: 8px; } .flex-wrap { flex-wrap: wrap; }
+
+        .empty-state { text-align: center; padding: 36px 10px; color: var(--ink-faint); }
+        .empty-state h4 { font-family: var(--font-display); font-size: 1rem; color: var(--ink); margin-bottom: 4px; }
+
+        .surah-info-hint { font-size: 0.78rem; color: var(--primary); background: var(--primary-soft); padding: 7px 12px; border-radius: var(--radius-sm); margin: -8px 0 14px; font-weight: 600; }
+        .ayat-range-row { display: flex; align-items: center; gap: 8px; }
+        .ayat-range-row select { flex: 1; }
+        .ayat-range-row span { color: var(--ink-faint); font-weight: 700; }
+        .input-section { border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 4px 14px 14px; margin-bottom: 14px; background: var(--surface); }
+        .input-section summary { cursor: pointer; font-weight: 700; padding: 10px 0; font-family: var(--font-display); }
+
+        .target-widget { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+        .target-widget .stat-bar { max-width: 220px; }
+        .target-badge { font-size: 0.72rem; font-weight: 700; padding: 4px 12px; border-radius: 20px; }
+        .target-badge.met { background: var(--primary-soft); color: var(--primary); }
+        .target-badge.pending { background: var(--gold-soft); color: var(--gold); }
+        .target-badge.none { background: var(--surface-alt); color: var(--ink-faint); }
+
+        .juz-group { border: 1px solid var(--border); border-radius: var(--radius-sm); margin-bottom: 8px; padding: 8px 12px; }
+        .juz-group summary { cursor: pointer; font-weight: 700; padding: 4px 0; }
+        .surah-progress-row { display: flex; align-items: center; gap: 10px; padding: 6px 0; font-size: 0.85rem; }
+        .surah-progress-name { flex: 0 0 190px; }
+        .stat-bar .fill.done { background: var(--primary); }
+        .surah-status-badge { font-size: 0.72rem; font-weight: 700; padding: 2px 10px; border-radius: 20px; flex: 0 0 auto; }
+        .surah-status-badge.selesai { background: var(--primary-soft); color: var(--primary); }
+        .surah-status-badge.proses { background: var(--gold-soft); color: var(--gold); }
+        .surah-status-badge.belum { background: var(--surface-alt); color: var(--ink-faint); }
+        .quran-progress-summary { display: flex; gap: 16px; flex-wrap: wrap; margin-bottom: 12px; }
+        .quran-progress-summary .item { flex: 1; min-width: 120px; background: var(--primary-bg); border-radius: var(--radius-sm); padding: 10px; text-align: center; }
+        .quran-progress-summary .item .num { font-weight: 800; font-size: 1.4rem; color: var(--primary-dark); }
+
+        .activity-box-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
+        .activity-box { border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 12px; background: var(--surface); }
+        .activity-box-label { font-size: 0.78rem; font-weight: 700; color: var(--primary); margin-bottom: 4px; }
+        .activity-box-detail { font-size: 0.88rem; font-weight: 600; }
+        .activity-box-meta { font-size: 0.72rem; color: var(--ink-faint); margin-top: 4px; }
+
+        .profile-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; margin-top: 16px; }
+        .profile-box { border: 1px solid var(--border); border-radius: var(--radius-md, var(--radius-sm)); padding: 16px; background: var(--surface); box-shadow: 0 1px 3px rgba(0,0,0,0.04); }
+        .profile-box h4 { font-family: var(--font-display); font-size: 0.95rem; margin-bottom: 10px; color: var(--ink); }
+        .profile-box.full-width { grid-column: 1 / -1; }
+
+        .report-table { width: 100%; border-collapse: collapse; }
+        .report-table th, .report-table td { border: 1px solid #d5e2de; padding: 8px 10px; text-align: left; }
+        .report-table thead th { background: var(--primary-soft); color: var(--primary-dark); font-weight: 700; }
+        .report-table tbody tr:nth-child(even) { background: #f7fbfa; }
+
+        .divider { border: none; border-top: 1px solid var(--border); margin: 18px 0; }
+        .tag { display: inline-block; padding: 3px 12px; border-radius: 20px; background: var(--surface-alt); color: var(--ink-soft); font-size: 0.68rem; font-weight: 700; letter-spacing: 0.02em; }
+
+        .form-group { margin-bottom: 16px; }
+        .form-group label { display: block; font-weight: 600; font-size: 0.78rem; color: var(--ink-soft); margin-bottom: 6px; }
+        select, input[type="text"], input[type="number"], input[type="date"], textarea {
+            width: 100%; padding: 10px 14px; border: 1.5px solid var(--border); border-radius: var(--radius-sm);
+            font-family: var(--font-body); font-size: 0.9rem; background: var(--bg); transition: var(--transition); color: var(--ink);
+        }
+        select:focus, input:focus, textarea:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-soft); background: var(--surface); }
+        textarea { min-height: 70px; resize: vertical; }
+
+        .btn {
+            display: inline-flex; align-items: center; gap: 8px; padding: 10px 22px; border: none;
+            border-radius: var(--radius-sm); font-family: var(--font-body); font-weight: 600; font-size: 0.84rem;
+            cursor: pointer; transition: var(--transition); background: var(--ink); color: #fff;
+        }
+        .btn:hover { background: var(--primary); transform: translateY(-1px); }
+        .btn:disabled { opacity: 0.55; cursor: not-allowed; transform: none; }
+        .btn-secondary { background: var(--surface-alt); color: var(--ink); }
+        .btn-secondary:hover { background: var(--border); color: var(--ink); transform: none; }
+        .btn-gold { background: var(--gold); color: #fff; }
+        .btn-gold:hover { background: #a9741f; }
+        .btn-sm { padding: 6px 16px; font-size: 0.76rem; }
+
+        .timeline-item { border-left: 2px solid var(--border); padding-left: 16px; margin-bottom: 20px; position: relative; }
+        .timeline-item::before {
+            content: ''; position: absolute; left: -5px; top: 4px; width: 8px; height: 8px;
+            background: var(--primary); border-radius: 50%; border: 2px solid var(--surface);
+        }
+        .timeline-date { font-family: var(--font-display); font-weight: 700; font-size: 0.85rem; color: var(--ink); margin-bottom: 8px; }
+        .timeline-activity {
+            background: var(--surface-alt); border-radius: var(--radius-sm); padding: 10px 14px; margin-bottom: 6px;
+            display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px;
+        }
+        .timeline-activity .act-label { font-weight: 700; font-size: 0.78rem; color: var(--ink); min-width: 74px; text-transform: uppercase; letter-spacing: 0.02em; }
+        .timeline-activity .act-detail { font-size: 0.85rem; color: var(--ink-soft); flex: 1; }
+        .timeline-activity .act-rating { font-size: 0.8rem; font-weight: 600; }
+
+        .student-picker { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 18px; }
+        .student-picker button {
+            padding: 8px 18px; border-radius: 30px; border: 1.5px solid var(--border); background: var(--surface);
+            font-family: var(--font-body); font-weight: 600; font-size: 0.82rem; cursor: pointer;
+            transition: var(--transition); color: var(--ink-soft);
+        }
+        .student-picker button.active { background: var(--ink); color: #fff; border-color: var(--ink); }
+        .student-picker button:hover:not(.active) { border-color: var(--primary); color: var(--primary); }
+
+        .leaderboard-item { display: flex; align-items: center; gap: 16px; padding: 12px 14px; border-radius: var(--radius-sm); background: var(--bg); margin-bottom: 6px; transition: var(--transition); border: 1px solid transparent; }
+        .leaderboard-item:hover { background: var(--surface-alt); border-color: var(--border); }
+        .leaderboard-item .rank { font-family: var(--font-mono); font-weight: 700; font-size: 1.05rem; color: var(--ink-faint); min-width: 32px; text-align: center; }
+        .leaderboard-item .rank.gold { color: var(--gold); }
+        .leaderboard-item .rank.silver { color: #9aa1a6; }
+        .leaderboard-item .rank.bronze { color: #b5732e; }
+        .leaderboard-item .info { flex: 1; }
+        .leaderboard-item .info .name { font-weight: 700; color: var(--ink); }
+        .leaderboard-item .info .detail { font-size: 0.8rem; color: var(--ink-faint); }
+        .leaderboard-item .score { font-family: var(--font-mono); font-weight: 700; color: var(--primary); }
+
+        .chart-container { position: relative; height: 220px; width: 100%; }
+
+        .modal-overlay { position: fixed; inset: 0; background: rgba(18,21,26,0.5); backdrop-filter: blur(3px); display: flex; align-items: center; justify-content: center; z-index: 999; padding: 20px; animation: fadeIn 0.2s ease; }
+        .modal-overlay.hidden { display: none; }
+        .modal-box { background: var(--surface); border-radius: var(--radius-lg); max-width: 560px; width: 100%; padding: 28px 30px; box-shadow: var(--shadow); animation: slideUp 0.25s ease; max-height: 90vh; overflow-y: auto; border: 1px solid var(--border); }
+        .modal-box h2 { font-family: var(--font-display); font-size: 1.15rem; margin-bottom: 18px; color: var(--ink); }
+
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
+        .sidebar-overlay { position: fixed; inset: 0; background: rgba(18,21,26,0.25); z-index: 99; display: none; }
+        .sidebar-overlay.show { display: block; }
+        @media (max-width: 760px) {
+            .sidebar-overlay.show { display: block; }
+            .main-content.shifted { margin-left: 0; }
+        }
+
+        .recap-stat { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 12px; margin: 14px 0; }
+        .recap-stat .item { background: var(--surface-alt); padding: 14px; border-radius: var(--radius-sm); text-align: center; }
+        .recap-stat .item .number { font-family: var(--font-mono); font-weight: 700; font-size: 1.35rem; color: var(--ink); }
+        .recap-stat .item .label { font-size: 0.68rem; color: var(--ink-faint); text-transform: uppercase; letter-spacing: 0.03em; margin-top: 2px; }
+
+        .pdf-content { padding: 20px; font-family: var(--font-body); }
+        .pdf-content .header { text-align: center; margin-bottom: 20px; }
+        .pdf-content .header h1 { color: var(--primary); }
+        .pdf-content table { width: 100%; border-collapse: collapse; margin: 12px 0; }
+        .pdf-content table th, .pdf-content table td { border: 1px solid #ddd; padding: 8px 12px; text-align: left; font-size: 0.85rem; }
+        .pdf-content table th { background: #f0f0f0; font-weight: 700; }
+
+        .loader { border: 3px solid var(--surface-alt); border-top: 3px solid var(--primary); border-radius: 50%; width: 36px; height: 36px; animation: spin 0.8s linear infinite; margin: 20px auto; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        .student-card { background: var(--surface); border-radius: var(--radius); padding: 18px 20px; border: 1px solid var(--border); transition: var(--transition); }
+        .student-card:hover { border-color: var(--primary); box-shadow: var(--shadow-sm); }
+        .student-card .name { font-family: var(--font-display); font-weight: 700; font-size: 1.05rem; color: var(--ink); }
+        .student-card .hafalan { font-size: 0.83rem; color: var(--ink-faint); margin-top: 2px; }
+        .student-card .ring-row { display: flex; align-items: center; gap: 14px; margin-top: 12px; }
+        .student-card .ring-row .ring-caption { font-size: 0.78rem; color: var(--ink-soft); }
+        .student-card .ring-row .ring-caption strong { display: block; color: var(--ink); font-family: var(--font-mono); font-size: 0.95rem; }
+
+        .stat-num { font-family: var(--font-mono); font-weight: 700; }
+    </style>
+</head>
+<body>
+    <div id="loginPage">
+        <div class="login-card">
+            <div class="login-logo">
+                <div class="logo-arab">بأر لشعبين</div>
+                <div class="logo-en">DARUTTAHSIN</div>
+                <div class="logo-sub">Tahfizh Management</div>
+            </div>
+            <h2>Masuk ke Aplikasi</h2>
+            <form id="loginForm">
+                <div class="form-group">
+                    <label>Username</label>
+                    <input type="text" id="loginUsername" placeholder="admin" value="admin">
+                </div>
+                <div class="form-group">
+                    <label>Password</label>
+                    <input type="password" id="loginPassword" placeholder="********" value="admin">
+                </div>
+                <button type="submit" class="btn-login" id="loginSubmitBtn" disabled>Memuat data...</button>
+                <div class="login-error" id="loginError"></div>
+            </form>
+            <div class="demo-hint">
+                <strong>Akun Demo:</strong><br>
+                admin / admin (Ustadz)<br>
+                murid / murid (Wali Murid)
+            </div>
+        </div>
+    </div>
+    <div id="app">
+        <div class="sidebar-overlay" id="sidebarOverlay"></div>
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <div class="logo-sm"><span class="arab">بأر لشعبين</span>DARUTTAHSIN</div>
+            </div>
+            <div class="sidebar-role" id="sidebarRole">Ustadz</div>
+            <nav class="sidebar-nav" id="sidebarNav"></nav>
+            <div class="sidebar-footer"><button id="logoutBtn">Keluar</button></div>
+        </aside>
+        <div class="main-content" id="mainContent">
+            <div class="topbar">
+                <button class="hamburger" id="hamburgerBtn">&#9776;</button>
+                <div class="topbar-title" id="pageTitle">Beranda</div>
+                <div class="topbar-user">
+                    <span id="userNameDisplay">Admin</span>
+                    <span class="role-badge" id="userRoleBadge">Admin</span>
+                </div>
+            </div>
+            <div id="pageContent"><div class="loader"></div></div>
+        </div>
+    </div>
+    <div class="modal-overlay hidden" id="modalOverlay">
+        <div class="modal-box" id="modalBox"></div>
+    </div>
+    <script>
+        // ================================================================
+        //  FIREBASE INIT
+        // ================================================================
+        const firebaseConfig = {
+            apiKey: "AIzaSyClWdkNai86T-Spwu5SeUGEjIEsSsnlLZc",
+            authDomain: "daruttahsin.firebaseapp.com",
+            databaseURL: "https://daruttahsin-default-rtdb.asia-southeast1.firebasedatabase.app",
+            projectId: "daruttahsin",
+            storageBucket: "daruttahsin.firebasestorage.app",
+            messagingSenderId: "416533798200",
+            appId: "1:416533798200:web:f51cd65cb68da45effb5cd"
+        };
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
+
+        // ================================================================
+        //  APP STATE
+        // ================================================================
+        let currentUser = null;
+        let currentTab = 'dashboard';
+        let currentStudentId = '';
+        let currentClassFilter = 'all';
+        let sidebarOpen = false;
+        let currentPresensiDate = null;
+        let currentAdminMonth = null;
+        let data = { students: {}, sessions: [], classes: ['Tahfizh 1', 'Tahfizh 2', 'Tahfizh 3'] };
+        let users = { admin: { password: 'admin', role: 'admin' }, murid: { password: 'murid', role: 'murid' } };
+        let dataLoaded = false;
+        let usersLoaded = false;
+        let listenersAttached = false;
+
+        function bothLoaded() { return dataLoaded && usersLoaded; }
+
+        // ================================================================
+        //  DATABASE SURAH (No, Nama, Jumlah Ayat, Posisi Juz) - 114 surah
+        // ================================================================
+        const SURAH_DATA = [{n:1,s:"Al-Fatihah",a:7,j:"Juz 1"},{n:2,s:"Al-Baqarah",a:286,j:"Juz 1, 2, 3"},{n:3,s:"Ali 'Imran",a:200,j:"Juz 3, 4"},{n:4,s:"An-Nisa'",a:176,j:"Juz 4, 5, 6"},{n:5,s:"Al-Ma'idah",a:120,j:"Juz 6, 7"},{n:6,s:"Al-An'am",a:165,j:"Juz 7, 8"},{n:7,s:"Al-A'raf",a:206,j:"Juz 8, 9"},{n:8,s:"Al-Anfal",a:75,j:"Juz 9, 10"},{n:9,s:"At-Taubah",a:129,j:"Juz 10, 11"},{n:10,s:"Yunus",a:109,j:"Juz 11"},{n:11,s:"Hud",a:123,j:"Juz 11, 12"},{n:12,s:"Yusuf",a:111,j:"Juz 12, 13"},{n:13,s:"Ar-Ra'd",a:43,j:"Juz 13"},{n:14,s:"Ibrahim",a:52,j:"Juz 13"},{n:15,s:"Al-Hijr",a:99,j:"Juz 14"},{n:16,s:"An-Nahl",a:128,j:"Juz 14"},{n:17,s:"Al-Isra'",a:111,j:"Juz 15"},{n:18,s:"Al-Kahf",a:110,j:"Juz 15, 16"},{n:19,s:"Maryam",a:98,j:"Juz 16"},{n:20,s:"Thaha",a:135,j:"Juz 16"},{n:21,s:"Al-Anbiya'",a:112,j:"Juz 17"},{n:22,s:"Al-Hajj",a:78,j:"Juz 17"},{n:23,s:"Al-Mu'minun",a:118,j:"Juz 18"},{n:24,s:"An-Nur",a:64,j:"Juz 18"},{n:25,s:"Al-Furqan",a:77,j:"Juz 18, 19"},{n:26,s:"Asy-Syu'ara'",a:227,j:"Juz 19"},{n:27,s:"An-Naml",a:93,j:"Juz 19, 20"},{n:28,s:"Al-Qasas",a:88,j:"Juz 20"},{n:29,s:"Al-'Ankabut",a:69,j:"Juz 20, 21"},{n:30,s:"Ar-Rum",a:60,j:"Juz 21"},{n:31,s:"Luqman",a:34,j:"Juz 21"},{n:32,s:"As-Sajdah",a:30,j:"Juz 21"},{n:33,s:"Al-Ahzab",a:73,j:"Juz 21, 22"},{n:34,s:"Saba'",a:54,j:"Juz 22"},{n:35,s:"Fatir",a:45,j:"Juz 22"},{n:36,s:"Yasin",a:83,j:"Juz 22, 23"},{n:37,s:"As-Saffat",a:182,j:"Juz 23"},{n:38,s:"Sad",a:88,j:"Juz 23"},{n:39,s:"Az-Zumar",a:75,j:"Juz 23, 24"},{n:40,s:"Ghafir",a:85,j:"Juz 24"},{n:41,s:"Fussilat",a:54,j:"Juz 24, 25"},{n:42,s:"Asy-Syura",a:53,j:"Juz 25"},{n:43,s:"Az-Zukhruf",a:89,j:"Juz 25"},{n:44,s:"Ad-Dukhan",a:59,j:"Juz 25"},{n:45,s:"Al-Jasiyah",a:37,j:"Juz 25"},{n:46,s:"Al-Ahqaf",a:35,j:"Juz 26"},{n:47,s:"Muhammad",a:38,j:"Juz 26"},{n:48,s:"Al-Fath",a:29,j:"Juz 26"},{n:49,s:"Al-Hujurat",a:18,j:"Juz 26"},{n:50,s:"Qaf",a:45,j:"Juz 26"},{n:51,s:"Az-Zariyat",a:60,j:"Juz 26, 27"},{n:52,s:"At-Tur",a:49,j:"Juz 27"},{n:53,s:"An-Najm",a:62,j:"Juz 27"},{n:54,s:"Al-Qamar",a:55,j:"Juz 27"},{n:55,s:"Ar-Rahman",a:78,j:"Juz 27"},{n:56,s:"Al-Waqi'ah",a:96,j:"Juz 27"},{n:57,s:"Al-Hadid",a:29,j:"Juz 27"},{n:58,s:"Al-Mujadilah",a:22,j:"Juz 28"},{n:59,s:"Al-Hasyr",a:24,j:"Juz 28"},{n:60,s:"Al-Mumtahanah",a:13,j:"Juz 28"},{n:61,s:"As-Saff",a:14,j:"Juz 28"},{n:62,s:"Al-Jumu'ah",a:11,j:"Juz 28"},{n:63,s:"Al-Munafiqun",a:11,j:"Juz 28"},{n:64,s:"At-Taghabun",a:18,j:"Juz 28"},{n:65,s:"At-Talaq",a:12,j:"Juz 28"},{n:66,s:"At-Tahrim",a:12,j:"Juz 28"},{n:67,s:"Al-Mulk",a:30,j:"Juz 29"},{n:68,s:"Al-Qalam",a:52,j:"Juz 29"},{n:69,s:"Al-Haqqah",a:52,j:"Juz 29"},{n:70,s:"Al-Ma'arij",a:44,j:"Juz 29"},{n:71,s:"Nuh",a:28,j:"Juz 29"},{n:72,s:"Al-Jinn",a:28,j:"Juz 29"},{n:73,s:"Al-Muzzammil",a:20,j:"Juz 29"},{n:74,s:"Al-Muddassir",a:56,j:"Juz 29"},{n:75,s:"Al-Qiyamah",a:40,j:"Juz 29"},{n:76,s:"Al-Insan",a:31,j:"Juz 29"},{n:77,s:"Al-Mursalat",a:50,j:"Juz 29"},{n:78,s:"An-Naba'",a:40,j:"Juz 30"},{n:79,s:"An-Nazi'at",a:46,j:"Juz 30"},{n:80,s:"'Abasa",a:42,j:"Juz 30"},{n:81,s:"At-Takwir",a:29,j:"Juz 30"},{n:82,s:"Al-Infitar",a:19,j:"Juz 30"},{n:83,s:"Al-Mutaffifin",a:36,j:"Juz 30"},{n:84,s:"Al-Insyiqaq",a:25,j:"Juz 30"},{n:85,s:"Al-Buruj",a:22,j:"Juz 30"},{n:86,s:"At-Tariq",a:17,j:"Juz 30"},{n:87,s:"Al-A'la",a:19,j:"Juz 30"},{n:88,s:"Al-Ghasyiyah",a:26,j:"Juz 30"},{n:89,s:"Al-Fajr",a:30,j:"Juz 30"},{n:90,s:"Al-Balad",a:20,j:"Juz 30"},{n:91,s:"Asy-Syams",a:15,j:"Juz 30"},{n:92,s:"Al-Lail",a:21,j:"Juz 30"},{n:93,s:"Ad-Duha",a:11,j:"Juz 30"},{n:94,s:"Al-Insyirah",a:8,j:"Juz 30"},{n:95,s:"At-Tin",a:8,j:"Juz 30"},{n:96,s:"Al-'Alaq",a:19,j:"Juz 30"},{n:97,s:"Al-Qadr",a:5,j:"Juz 30"},{n:98,s:"Al-Bayyinah",a:8,j:"Juz 30"},{n:99,s:"Az-Zalzalah",a:8,j:"Juz 30"},{n:100,s:"Al-'Adiyat",a:11,j:"Juz 30"},{n:101,s:"Al-Qari'ah",a:11,j:"Juz 30"},{n:102,s:"At-Takasur",a:8,j:"Juz 30"},{n:103,s:"Al-'Asr",a:3,j:"Juz 30"},{n:104,s:"Al-Humazah",a:9,j:"Juz 30"},{n:105,s:"Al-Fil",a:5,j:"Juz 30"},{n:106,s:"Quraisy",a:4,j:"Juz 30"},{n:107,s:"Al-Ma'un",a:7,j:"Juz 30"},{n:108,s:"Al-Kausar",a:3,j:"Juz 30"},{n:109,s:"Al-Kafirun",a:6,j:"Juz 30"},{n:110,s:"An-Nasr",a:3,j:"Juz 30"},{n:111,s:"Al-Lahab",a:5,j:"Juz 30"},{n:112,s:"Al-Ikhlas",a:4,j:"Juz 30"},{n:113,s:"Al-Falaq",a:5,j:"Juz 30"},{n:114,s:"An-Nas",a:6,j:"Juz 30"}];
+
+        function getSurahByName(name) { return SURAH_DATA.find(x => x.s === name) || null; }
+
+        function surahOptionsHtml(selected) {
+            return '<option value="">-- Pilih Surah --</option>' + SURAH_DATA.map(x =>
+                `<option value="${x.s}" ${x.s===selected?'selected':''}>${x.n}. ${x.s} (${x.j} &middot; ${x.a} ayat)</option>`
+            ).join('');
+        }
+
+        function ayatOptionsHtml(maxAyat, selected) {
+            if (!maxAyat) return '<option value="">-</option>';
+            let out = '';
+            for (let i = 1; i <= maxAyat; i++) {
+                out += `<option value="${i}" ${i===selected?'selected':''}>${i}</option>`;
+            }
+            return out;
+        }
+
+        // Mengisi ulang dropdown "dari ayat" & "sampai ayat" sesuai jumlah ayat surah yang dipilih
+        function populateAyatDropdowns(surahName, fromId, toId) {
+            const fromEl = document.getElementById(fromId);
+            const toEl = document.getElementById(toId);
+            if (!fromEl || !toEl) return;
+            const sur = getSurahByName(surahName);
+            const maxAyat = sur ? sur.a : 0;
+            fromEl.innerHTML = ayatOptionsHtml(maxAyat, 1);
+            toEl.innerHTML = ayatOptionsHtml(maxAyat, maxAyat > 0 ? 1 : null);
+            fromEl.disabled = toEl.disabled = maxAyat === 0;
+        }
+
+        function surahInfoHtml(name) {
+            const sur = getSurahByName(name);
+            if (!sur) return '';
+            return `<div class="surah-info-hint">Surah ke-${sur.n} &middot; ${sur.j} &middot; total <strong>${sur.a} ayat</strong></div>`;
+        }
+
+        // Validasi rentang ayat yang diinput terhadap jumlah ayat surah yang dipilih.
+        // Mengembalikan pesan error (string) jika tidak valid, atau null jika valid/tidak bisa dicek.
+        function validateAyatAgainstSurah(surahName, ayatStr) {
+            const sur = getSurahByName(surahName);
+            if (!sur) return null; // surah tidak dikenal (mis. "-"), lewati validasi
+            const parts = String(ayatStr || '').split('-').map(p => parseInt(p.trim()));
+            let start, end;
+            if (parts.length === 2 && !isNaN(parts[0]) && !isNaN(parts[1])) { start = parts[0]; end = parts[1]; }
+            else { const single = parseInt(ayatStr); if (isNaN(single)) return null; start = end = single; }
+            if (start < 1 || end < start) return `Rentang ayat "${ayatStr}" tidak valid.`;
+            if (end > sur.a) return `Surah ${sur.s} hanya memiliki ${sur.a} ayat, tapi diinput sampai ayat ${end}.`;
+            return null;
+        }
+
+        // Menghitung jumlah ayat dari string range seperti "1-20" atau angka tunggal "5"
+        function getAyatCount(ayatStr) {
+            if (!ayatStr) return 0;
+            const parts = String(ayatStr).split('-').map(p => parseInt(p.trim()));
+            if (parts.length === 2 && !isNaN(parts[0]) && !isNaN(parts[1]) && parts[1] >= parts[0]) {
+                return parts[1] - parts[0] + 1;
+            }
+            const single = parseInt(ayatStr);
+            return isNaN(single) ? 0 : 1;
+        }
+
+        // Total ayat Ziyadah yang dicatat untuk seorang santri pada tanggal tertentu
+        // Bandingkan pencapaian ziyadah pada suatu tanggal terhadap target harian santri
+        function getDailyTargetInfo(studentId, dateStr) {
+            const student = getStudent(studentId);
+            const target = (student && student.dailyTarget) || 0;
+            const period = (student && student.targetPeriod) || 'harian';
+            const achieved = getZiyadahAyatInRange(studentId, ...getPeriodRange(dateStr, period));
+            const percent = target > 0 ? Math.min(100, Math.round((achieved / target) * 100)) : 0;
+            return { target, achieved, percent, met: target > 0 && achieved >= target, period };
+        }
+
+        // Rentang tanggal [start, end] (string YYYY-MM-DD) untuk suatu periode target
+        function getPeriodRange(dateStr, period) {
+            const d = new Date(dateStr + 'T00:00:00');
+            if (period === 'mingguan') {
+                const day = d.getDay(); // 0=Minggu
+                const diffToMonday = (day === 0 ? -6 : 1 - day);
+                const monday = new Date(d); monday.setDate(d.getDate() + diffToMonday);
+                const sunday = new Date(monday); sunday.setDate(monday.getDate() + 6);
+                return [monday.toISOString().slice(0, 10), sunday.toISOString().slice(0, 10)];
+            } else if (period === 'bulanan') {
+                const first = new Date(d.getFullYear(), d.getMonth(), 1);
+                const last = new Date(d.getFullYear(), d.getMonth() + 1, 0);
+                return [first.toISOString().slice(0, 10), last.toISOString().slice(0, 10)];
+            }
+            return [dateStr, dateStr];
+        }
+
+        function getPeriodUnitLabel(period) {
+            return period === 'mingguan' ? 'ayat/minggu' : period === 'bulanan' ? 'ayat/bulan' : 'ayat/hari';
+        }
+        function getPeriodNounLabel(period) {
+            return period === 'mingguan' ? 'minggu ini' : period === 'bulanan' ? 'bulan ini' : 'hari ini';
+        }
+
+        // Total ayat Ziyadah tercatat untuk seorang santri dalam rentang tanggal [startStr, endStr] (inklusif)
+        function getZiyadahAyatInRange(studentId, startStr, endStr) {
+            return (data.sessions || [])
+                .filter(s => s.studentId === studentId && s.date >= startStr && s.date <= endStr)
+                .reduce((sum, s) => sum + s.activities.filter(a => a.type === 'ziyadah')
+                    .reduce((sub, a) => sub + getAyatCount(a.details && a.details.ayat), 0), 0);
+        }
+
+        const TOTAL_AYAT_QURAN = SURAH_DATA.reduce((sum, x) => sum + x.a, 0);
+
+        // Ambil ayat terakhir (paling jauh) yang pernah dicatat sbg Ziyadah untuk tiap surah pada seorang santri
+        function getSurahProgressForStudent(studentId) {
+            const maxAyatBySurah = {};
+            for (const session of (data.sessions || [])) {
+                if (session.studentId !== studentId) continue;
+                for (const act of session.activities) {
+                    if (act.type !== 'ziyadah' || !act.details || !act.details.surah) continue;
+                    const parts = String(act.details.ayat || '').split('-').map(p => parseInt(p.trim()));
+                    const endAyat = parts.length === 2 && !isNaN(parts[1]) ? parts[1] : (parseInt(act.details.ayat) || 0);
+                    if (!endAyat) continue;
+                    const name = act.details.surah;
+                    if (!maxAyatBySurah[name] || endAyat > maxAyatBySurah[name]) maxAyatBySurah[name] = endAyat;
+                }
+            }
+            return SURAH_DATA.map(x => {
+                const maxAyat = Math.min(maxAyatBySurah[x.s] || 0, x.a);
+                const percent = Math.round((maxAyat / x.a) * 100);
+                const status = maxAyat >= x.a ? 'selesai' : maxAyat > 0 ? 'proses' : 'belum';
+                return { ...x, maxAyat, percent, status };
+            });
+        }
+
+        function getOverallQuranProgress(studentId) {
+            const list = getSurahProgressForStudent(studentId);
+            const totalMemorized = list.reduce((sum, x) => sum + x.maxAyat, 0);
+            const selesaiCount = list.filter(x => x.status === 'selesai').length;
+            const percent = Math.round((totalMemorized / TOTAL_AYAT_QURAN) * 100);
+            return { totalMemorized, selesaiCount, percent, totalSurah: list.length };
+        }
+
+        function surahProgressListHtml(studentId) {
+            const list = getSurahProgressForStudent(studentId);
+            // Kelompokkan berdasarkan Juz pertama yang disebut, agar tiap surah tampil sekali
+            const juzGroups = {};
+            for (const x of list) {
+                const firstJuz = parseInt(String(x.j).replace('Juz', '').split(',')[0].trim());
+                if (!juzGroups[firstJuz]) juzGroups[firstJuz] = [];
+                juzGroups[firstJuz].push(x);
+            }
+            const juzNums = Object.keys(juzGroups).map(Number).sort((a, b) => a - b);
+            return juzNums.map(juzNum => {
+                const items = juzGroups[juzNum];
+                const doneInJuz = items.filter(x => x.status === 'selesai').length;
+                return `
+                <details class="juz-group">
+                  <summary>Juz ${juzNum} <span class="text-muted">(${doneInJuz}/${items.length} surah selesai)</span></summary>
+                  ${items.map(x => `
+                    <div class="surah-progress-row">
+                      <div class="surah-progress-name">${x.n}. ${x.s} <span class="text-muted">(${x.a} ayat)</span></div>
+                      <div class="stat-bar" style="flex:1;"><div class="fill ${x.status==='selesai'?'done':''}" style="width:${x.percent}%;"></div></div>
+                      <span class="surah-status-badge ${x.status}">${x.status==='selesai'?'Selesai':x.status==='proses'?x.maxAyat+'/'+x.a:'Belum'}</span>
+                    </div>`).join('')}
+                </details>`;
+            }).join('');
+        }
+
+        function updateLoginButtonState() {
+            const btn = document.getElementById('loginSubmitBtn');
+            if (!btn) return;
+            if (bothLoaded()) { btn.disabled = false; btn.textContent = 'Masuk'; }
+            else { btn.disabled = true; btn.textContent = 'Memuat data...'; }
+        }
+
+        // ================================================================
+        //  DATA HELPERS
+        // ================================================================
+        function getStudent(id) { return data.students[id] || null; }
+
+        function getSessionsForStudent(studentId) {
+            return (data.sessions || []).filter(s => s.studentId === studentId)
+                .sort((a, b) => new Date(b.date) - new Date(a.date));
+        }
+
+        function getActivitiesForStudent(studentId, type) {
+            const sessions = getSessionsForStudent(studentId);
+            const acts = [];
+            for (const s of sessions) {
+                for (const a of s.activities) {
+                    if (!type || a.type === type) acts.push({ ...a, date: s.date });
+                }
+            }
+            return acts;
+        }
+
+        function getLatestActivity(studentId, type) {
+            const acts = getActivitiesForStudent(studentId, type);
+            return acts.length > 0 ? acts[0] : null;
+        }
+
+        function getRatingLabel(r) {
+            const map = { 5: 'Sangat Baik', 4: 'Baik', 3: 'Cukup', 2: 'Perlu Bimbingan', 1: 'Belum Menguasai' };
+            return map[r] || '-';
+        }
+
+        function getRatingStars(r) {
+            let html = '';
+            for (let i = 1; i <= 5; i++) { html += `<span class="star ${i<=r?'active':''}">*</span>`; }
+            return html;
+        }
+
+        function getStatusBadge(r) {
+            const map = { 5: 'sangat-baik', 4: 'baik', 3: 'cukup', 2: 'perlu', 1: 'belum' };
+            return map[r] || 'cukup';
+        }
+
+        function getStatusLabel(r) {
+            const map = { 5: 'Sangat Baik', 4: 'Baik', 3: 'Cukup', 2: 'Perlu Bimbingan', 1: 'Belum Menguasai' };
+            return map[r] || '-';
+        }
+
+        function formatDate(dateStr) {
+            const d = new Date(dateStr + 'T00:00:00');
+            const days = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+            const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+            return `${days[d.getDay()]}, ${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear()}`;
+        }
+
+        function getActivityIcon(type) {
+            const map = { tahsin: 'T', murajaah: 'M', ziyadah: 'Z', materi: 'B' };
+            return map[type] || '-';
+        }
+
+        function getActivityLabel(type) {
+            const map = { tahsin: 'Tahsin', murajaah: 'Murajaah', ziyadah: 'Ziyadah', tilawah: 'Tilawah', materi: 'Materi' };
+            return map[type] || type;
+        }
+
+        const PREDIKAT_LABEL = { mumtaz: 'Mumtaz', jayyid_jiddan: 'Jayyid Jiddan', jayyid: 'Jayyid', maqbul: 'Maqbul', perlu_diulang: 'Perlu Diulang' };
+        const MURAJAAH_STATUS_LABEL = { lancar: '🟢 Lancar', tersendat: '🟡 Tersendat', perlu_diulang: '🔴 Perlu Diulang Lagi' };
+
+        function getActivityDetail(a) {
+            if (a.type === 'tahsin') {
+                if (a.subType === 'iqra') return `Iqra' ${a.details.iqraLevel||'?'} hal ${a.details.pages||'-'}`;
+                return `Talaqqi ${a.details.surah||'-'} ayat ${a.details.ayat||'-'}`;
+            } else if (a.type === 'tilawah') {
+                return `Juz ${a.details.juz||'-'} hal ${a.details.halaman||'-'}`;
+            } else if (a.type === 'murajaah') {
+                const st = a.details.status ? ` (${MURAJAAH_STATUS_LABEL[a.details.status]||''})` : '';
+                return `${a.details.surah||'-'} ayat ${a.details.ayat||'-'}${st}`;
+            } else if (a.type === 'ziyadah') {
+                const pr = a.details.predikat ? ` — ${PREDIKAT_LABEL[a.details.predikat]||''}` : '';
+                const audio = a.details.audioUrl ? ' 🎙️' : '';
+                return `${a.details.surah||'-'} ayat ${a.details.ayat||'-'}${pr}${audio}`;
+            } else if (a.type === 'materi') {
+                const sub = a.subType === 'fiqih' ? 'Fiqih' : 'Tajwid';
+                return `${sub} - ${a.details.title||'-'}`;
+            }
+            return '-';
+        }
+
+        // Ambil aktivitas terakhir (apapun tanggalnya) untuk satu jenis, dipakai untuk kotak "Aktivitas Terbaru"
+        function getLatestActivityWithDate(studentId, type) {
+            const acts = getActivitiesForStudent(studentId, type);
+            return acts.length ? acts[0] : null;
+        }
+
+        // ---- Target Hafalan berbasis rentang Surah (dari Surah X ayat Y sampai Surah Z ayat W) ----
+        // Mendukung arah maju (nomor surah naik, mis. Al-Baqarah -> An-Naba) maupun mundur (mis. An-Nas -> Az-Zalzalah),
+        // karena hafalan Juz 30 biasanya dimulai dari surah pendek di akhir mundur ke depan.
+        function computeSurahRangeTotal(fromSurah, fromAyat, toSurah, toAyat) {
+            const from = getSurahByName(fromSurah), to = getSurahByName(toSurah);
+            if (!from || !to) return 0;
+            fromAyat = parseInt(fromAyat) || 1; toAyat = parseInt(toAyat) || 1;
+            if (from.n === to.n) return Math.max(0, toAyat - fromAyat + 1);
+            let total = 0;
+            if (from.n > to.n) { // mundur: dari surah bernomor besar ke kecil
+                total += (from.a - fromAyat + 1); // sisa ayat di surah awal
+                for (const x of SURAH_DATA) { if (x.n < from.n && x.n > to.n) total += x.a; }
+                total += toAyat; // ayat 1..toAyat di surah akhir
+            } else { // maju: dari surah bernomor kecil ke besar
+                total += (from.a - fromAyat + 1);
+                for (const x of SURAH_DATA) { if (x.n > from.n && x.n < to.n) total += x.a; }
+                total += toAyat;
+            }
+            return total;
+        }
+
+        // Ayat yang sudah dihafal (dari data Ziyadah) yang berada di dalam rentang target hafalan
+        function computeSurahRangeAchieved(studentId, fromSurah, fromAyat, toSurah, toAyat) {
+            const from = getSurahByName(fromSurah), to = getSurahByName(toSurah);
+            if (!from || !to) return 0;
+            fromAyat = parseInt(fromAyat) || 1; toAyat = parseInt(toAyat) || 1;
+            const lo = Math.min(from.n, to.n), hi = Math.max(from.n, to.n);
+            const progress = getSurahProgressForStudent(studentId);
+            let achieved = 0;
+            for (const x of progress) {
+                if (x.n < lo || x.n > hi) continue;
+                let lowBound = 1, highBound = x.a;
+                if (x.n === from.n) lowBound = fromAyat;
+                if (x.n === to.n) highBound = toAyat;
+                // ayat yang relevan dari surah ini adalah irisan [lowBound, highBound]
+                const relevantMax = Math.min(x.maxAyat, highBound);
+                const inRange = Math.max(0, relevantMax - lowBound + 1);
+                achieved += inRange;
+            }
+            return achieved;
+        }
+
+        function getHafalanTargetInfo(studentId) {
+            const student = getStudent(studentId);
+            const t = student && student.hafalanTarget;
+            if (!t || !t.fromSurah || !t.toSurah) return null;
+            const total = computeSurahRangeTotal(t.fromSurah, t.fromAyat, t.toSurah, t.toAyat);
+            const achieved = Math.min(total, computeSurahRangeAchieved(studentId, t.fromSurah, t.fromAyat, t.toSurah, t.toAyat));
+            const percent = total > 0 ? Math.round((achieved / total) * 100) : 0;
+            return { ...t, total, achieved, percent };
+        }
+
+        // Kotak ringkasan aktivitas terbaru per jenis (dipakai di Profil Santri & Dashboard Wali Murid)
+        function recentActivityBoxesHtml(studentId, types) {
+            const ICONS = { ziyadah: '📖', murajaah: '🔁', tahsin: '📗', tilawah: '📄', materi: '📝' };
+            const boxes = types.map(type => {
+                const a = getLatestActivityWithDate(studentId, type);
+                if (!a) return `<div class="activity-box"><div class="activity-box-label">${ICONS[type]||''} ${getActivityLabel(type)}</div><div class="text-muted" style="font-size:0.8rem;">Belum ada data</div></div>`;
+                return `<div class="activity-box">
+                    <div class="activity-box-label">${ICONS[type]||''} ${getActivityLabel(type)} Terakhir</div>
+                    <div class="activity-box-detail">${getActivityDetail(a)}</div>
+                    <div class="activity-box-meta">${formatDate(a.date)} &middot; ${getRatingStars(a.rating||3)}</div>
+                    ${a.details && a.details.audioUrl ? `<audio controls src="${a.details.audioUrl}" style="width:100%;height:30px;margin-top:6px;"></audio>` : ''}
+                </div>`;
+            }).join('');
+            return `<div class="activity-box-grid">${boxes}</div>`;
+        }
+
+        function progressRing(percent, size) {
+            const cls = size ? `progress-ring ${size}` : 'progress-ring';
+            return `<div class="${cls}" style="--ring-pct:${percent}"><span class="ring-value">${percent}%</span></div>`;
+        }
+
+        function getAvgProgress(s) {
+            if (!s.progress) return 0;
+            const vals = Object.values(s.progress);
+            return Math.round(vals.reduce((a, b) => a + b, 0) / vals.length);
+        }
+
+        const ATTENDANCE_STATUS_LABEL = { hadir: 'Hadir', izin: 'Izin', sakit: 'Sakit', alpa: 'Alpa' };
+
+        // Rekap kehadiran nyata berdasarkan attendanceStatus yang tercatat di tiap sesi
+        function getAttendanceRecap(studentId) {
+            const sessions = getSessionsForStudent(studentId).filter(s => s.attendanceStatus);
+            const recap = { hadir: 0, izin: 0, sakit: 0, alpa: 0, total: sessions.length };
+            for (const s of sessions) { if (recap[s.attendanceStatus] !== undefined) recap[s.attendanceStatus]++; }
+            return recap;
+        }
+
+        function getCurrentMonthKey(dateStr) {
+            const d = dateStr ? new Date(dateStr + 'T00:00:00') : new Date();
+            return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
+        }
+
+        // Lencana otomatis (dari data hafalan) + lencana yang diberikan manual oleh guru
+        function getStudentBadges(studentId) {
+            const student = getStudent(studentId);
+            if (!student) return [];
+            const badges = [];
+            const surahProgress = getSurahProgressForStudent(studentId);
+            const juzGroups = {};
+            for (const x of surahProgress) {
+                const firstJuz = parseInt(String(x.j).replace('Juz', '').split(',')[0].trim());
+                if (!juzGroups[firstJuz]) juzGroups[firstJuz] = [];
+                juzGroups[firstJuz].push(x);
+            }
+            for (const [juzNum, items] of Object.entries(juzGroups)) {
+                if (items.every(x => x.status === 'selesai')) {
+                    badges.push({ icon: '🏅', label: `Hafidz Cilik Juz ${juzNum}` });
+                }
+            }
+            const tahsinActs = getActivitiesForStudent(studentId, 'tahsin').slice(0, 3);
+            if (tahsinActs.length === 3 && tahsinActs.every(a => (a.rating||0) >= 4)) {
+                badges.push({ icon: '⭐', label: 'Bintang Tahsin' });
+            }
+            for (const b of (student.badges || [])) badges.push({ icon: '🎖️', label: b.label });
+            return badges;
+        }
+
+        function generateId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+
+        function normalizeStudents() {
+            for (const [id, s] of Object.entries(data.students)) {
+                s.id = s.id || id;
+                s.name = s.name || id.charAt(0).toUpperCase() + id.slice(1);
+                s.class = s.class || 'Tahfizh 1';
+                s.targets = s.targets || { tahsin: '', murajaah: '', ziyadah: '', materi: '' };
+                s.progress = s.progress || { tahsin: 0, murajaah: 0, ziyadah: 0, materi: 0 };
+                s.progress.tilawah = s.progress.tilawah || 0;
+                s.currentHafalan = s.currentHafalan || '-';
+                s.attendance = s.attendance || '0/0';
+                s.latestRating = s.latestRating || 3;
+                s.totalZiyadah = s.totalZiyadah || 0;
+                s.dailyTarget = s.dailyTarget || 0;
+                s.targetPeriod = s.targetPeriod || 'harian';
+                s.badges = s.badges || [];
+                s.payments = s.payments || {};
+                s.parentWa = s.parentWa || '';
+                s.hafalanTarget = s.hafalanTarget || null;
+            }
+        }
+
+        function getDefaultData() {
+            return {
+                students: {
+                    ahmad: { id: 'ahmad', name: 'Ahmad', class: 'Tahfizh 1',
+                        targets: { tahsin: "Iqra' 4 halaman 1-30", murajaah: 'Juz 30', ziyadah: '1 halaman/minggu', materi: '2 tajwid + 2 fiqih' },
+                        progress: { tahsin: 80, murajaah: 90, ziyadah: 75, materi: 100 },
+                        currentHafalan: "Juz 30 - An-Naba' 1-20", attendance: '8/8', latestRating: 4, totalZiyadah: 20, dailyTarget: 5 },
+                    fatimah: { id: 'fatimah', name: 'Fatimah', class: 'Tahfizh 1',
+                        targets: { tahsin: "Iqra' 3 halaman 1-25", murajaah: 'Juz 29', ziyadah: '1/2 halaman/minggu', materi: '3 tajwid + 1 fiqih' },
+                        progress: { tahsin: 65, murajaah: 78, ziyadah: 50, materi: 90 },
+                        currentHafalan: 'Juz 29 - Al-Mulk 1-15', attendance: '6/8', latestRating: 3, totalZiyadah: 12, dailyTarget: 3 },
+                    zaki: { id: 'zaki', name: 'Zaki', class: 'Tahfizh 2',
+                        targets: { tahsin: "Iqra' 5 halaman 1-20", murajaah: 'Juz 28', ziyadah: '1/2 halaman/minggu', materi: '1 tajwid + 2 fiqih' },
+                        progress: { tahsin: 45, murajaah: 60, ziyadah: 30, materi: 70 },
+                        currentHafalan: "Juz 28 - Al-Ma'arij 1-10", attendance: '5/8', latestRating: 2, totalZiyadah: 8, dailyTarget: 3 },
+                    aisyah: { id: 'aisyah', name: 'Aisyah', class: 'Tahfizh 2',
+                        targets: { tahsin: "Iqra' 6 halaman 1-15", murajaah: 'Juz 27', ziyadah: '1 halaman/minggu', materi: '2 tajwid + 2 fiqih' },
+                        progress: { tahsin: 90, murajaah: 85, ziyadah: 70, materi: 95 },
+                        currentHafalan: 'Juz 27 - Az-Zariyat 1-30', attendance: '7/8', latestRating: 5, totalZiyadah: 28, dailyTarget: 5 }
+                },
+                sessions: [
+                    { date: '2026-08-24', studentId: 'ahmad', activities: [
+                        { type: 'tahsin', subType: 'iqra', details: { iqraLevel: '4', pages: '15-18' }, rating: 4, notes: 'Baik' },
+                        { type: 'murajaah', details: { surah: "An-Naba'", ayat: '1-20' }, rating: 5, notes: 'Lancar' },
+                        { type: 'ziyadah', details: { surah: "An-Naba'", ayat: '21-25' }, rating: 4, notes: 'Cukup lancar' },
+                        { type: 'materi', subType: 'tajwid', details: { title: "Mad Thabi'i" }, rating: 4, notes: 'Baik' }
+                    ] },
+                    { date: '2026-08-17', studentId: 'ahmad', activities: [
+                        { type: 'tahsin', subType: 'iqra', details: { iqraLevel: '4', pages: '15-18' }, rating: 4, notes: 'Baik' },
+                        { type: 'murajaah', details: { surah: "An-Naba'", ayat: '1-20' }, rating: 5, notes: 'Lancar' }
+                    ] },
+                    { date: '2026-08-24', studentId: 'fatimah', activities: [
+                        { type: 'tahsin', subType: 'iqra', details: { iqraLevel: '3', pages: '10-14' }, rating: 3, notes: 'Perlu bimbingan' },
+                        { type: 'materi', subType: 'fiqih', details: { title: 'Wudhu' }, rating: 5, notes: 'Memahami' }
+                    ] },
+                    { date: '2026-08-23', studentId: 'zaki', activities: [
+                        { type: 'murajaah', details: { surah: "Al-Ma'arij", ayat: '1-5' }, rating: 2, notes: 'Masih banyak kesalahan' }
+                    ] },
+                    { date: '2026-08-24', studentId: 'aisyah', activities: [
+                        { type: 'ziyadah', details: { surah: 'Adz-Dzariyat', ayat: '1-10' }, rating: 5, notes: 'Sangat lancar' }
+                    ] },
+                    { date: '2026-08-20', studentId: 'aisyah', activities: [
+                        { type: 'tahsin', subType: 'talaqqi', details: { surah: 'Adz-Dzariyat', ayat: '1-15' }, rating: 4, notes: 'Bacaan bagus' }
+                    ] }
+                ],
+                classes: ['Tahfizh 1', 'Tahfizh 2', 'Tahfizh 3'],
+                announcements: [
+                    { id: 'a1', date: '2026-08-24', message: 'Kegiatan tahfizh libur minggu depan (Senin & Selasa) karena ada acara madrasah.', author: 'Ustadz' }
+                ]
+            };
+        }
+
+        // ================================================================
+        //  FIREBASE REALTIME SYNC
+        // ================================================================
+        function showConnectivityError(err) {
+            if (document.getElementById('fbConnErrorBanner')) return;
+            const banner = document.createElement('div');
+            banner.id = 'fbConnErrorBanner';
+            banner.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:99999;background:#c0392b;color:#fff;padding:12px 20px;text-align:center;font-size:0.85rem;box-shadow:0 2px 10px rgba(0,0,0,0.25);';
+            const reason = err && err.code === 'PERMISSION_DENIED'
+                ? 'Akses database ditolak (kemungkinan aturan keamanan Firebase belum diatur).'
+                : 'Tidak dapat terhubung ke server (' + (err && err.message ? err.message : 'periksa koneksi internet') + ').';
+            banner.textContent = reason + ' Aplikasi mungkin tidak berfungsi normal.';
+            document.body.prepend(banner);
+        }
+
+        function seedIfEmpty() {
+            db.ref('data').once('value').then(snap => {
+                if (!snap.exists()) { db.ref('data').set(getDefaultData()).catch(showConnectivityError); }
+            }).catch(showConnectivityError);
+            db.ref('users').once('value').then(snap => {
+                if (!snap.exists()) {
+                    db.ref('users').set({ admin: { password: 'admin', role: 'admin' }, murid: { password: 'murid', role: 'murid' } }).catch(showConnectivityError);
+                }
+            }).catch(showConnectivityError);
+        }
+
+        function attachRealtimeListeners() {
+            if (listenersAttached) return;
+            listenersAttached = true;
+            db.ref('data').on('value', (snap) => {
+                const val = snap.val();
+                if (val) {
+                    data.students = val.students || {};
+                    data.sessions = val.sessions || [];
+                    data.classes = val.classes || ['Tahfizh 1', 'Tahfizh 2', 'Tahfizh 3'];
+                    data.announcements = val.announcements || [];
+                    normalizeStudents();
+                }
+                dataLoaded = true;
+                if (!currentStudentId || !data.students[currentStudentId]) {
+                    const keys = Object.keys(data.students);
+                    currentStudentId = keys.length ? keys[0] : '';
+                }
+                updateLoginButtonState();
+                if (currentUser) render();
+            }, (err) => { console.error('data listener error:', err); showConnectivityError(err); });
+
+            db.ref('users').on('value', (snap) => {
+                const val = snap.val();
+                if (val) users = val;
+                usersLoaded = true;
+                updateLoginButtonState();
+            }, (err) => { console.error('users listener error:', err); showConnectivityError(err); });
+        }
+
+        async function saveDataToFirebase() {
+            try {
+                await db.ref('data').set({ students: data.students, sessions: data.sessions, classes: data.classes });
+                return true;
+            } catch (error) {
+                console.error('Error saving to Firebase:', error);
+                showConnectivityError(error);
+                alert('Gagal menyimpan ke server. Periksa koneksi internet Anda dan coba lagi.');
+                return false;
+            }
+        }
+
+        seedIfEmpty();
+        attachRealtimeListeners();
+
+        // ================================================================
+        //  RENDER FUNCTIONS
+        // ================================================================
+        function render() {
+            if (!currentUser || !dataLoaded) return;
+            renderSidebar();
+            renderTopbar();
+            renderPage();
+            updateSidebarState();
+        }
+
+        function renderSidebar() {
+            const nav = document.getElementById('sidebarNav');
+            const isAdmin = currentUser.role === 'admin';
+            let menu = [];
+            if (isAdmin) {
+                menu = [
+                    { id: 'dashboard', label: 'Dashboard' },
+                    { id: 'santri', label: 'Santri' },
+                    { id: 'input', label: 'Input Pembelajaran' },
+                    { id: 'presensi', label: 'Presensi' },
+                    { id: 'leaderboard', label: 'Papan Peringkat' },
+                    { id: 'rekap', label: 'Rekap Siswa' },
+                    { id: 'pengumuman', label: 'Pengumuman' },
+                    { id: 'administrasi', label: 'Administrasi' },
+                    { id: 'laporan', label: 'Laporan' },
+                ];
+            } else {
+                menu = [
+                    { id: 'dashboard', label: 'Pencapaian Semua' },
+                    { id: 'leaderboard', label: 'Papan Peringkat' },
+                    { id: 'profil', label: 'Profil Santri' },
+                    { id: 'pengumuman', label: 'Pengumuman' },
+                ];
+            }
+            nav.innerHTML = menu.map(m =>
+                `<button class="${currentTab===m.id?'active':''}" data-tab="${m.id}">${m.label}</button>`
+            ).join('');
+            nav.querySelectorAll('button').forEach(btn => {
+                btn.addEventListener('click', () => { currentTab = btn.dataset.tab; render(); closeSidebar(); });
+            });
+            document.getElementById('sidebarRole').textContent = isAdmin ? 'Ustadz (Admin)' : 'Wali Murid';
+        }
+
+        function renderTopbar() {
+            const isAdmin = currentUser.role === 'admin';
+            document.getElementById('userNameDisplay').textContent = isAdmin ? 'Ustadz' : 'Wali Murid';
+            document.getElementById('userRoleBadge').textContent = isAdmin ? 'Admin' : 'Murid';
+            const titles = {
+                dashboard: isAdmin ? 'Dashboard' : 'Pencapaian Semua Santri',
+                santri: 'Daftar Santri', input: 'Input Pembelajaran',
+                leaderboard: 'Papan Peringkat', rekap: 'Rekap Siswa', laporan: 'Laporan', profil: 'Profil Santri',
+                presensi: 'Presensi Kehadiran', pengumuman: 'Pengumuman & Buku Penghubung', administrasi: 'Administrasi (SPP/Infaq)'
+            };
+            document.getElementById('pageTitle').textContent = titles[currentTab] || 'Beranda';
+        }
+
+        function renderPage() {
+            const container = document.getElementById('pageContent');
+            const isAdmin = currentUser.role === 'admin';
+            if (isAdmin) {
+                switch (currentTab) {
+                    case 'dashboard': container.innerHTML = renderAdminDashboard(); break;
+                    case 'santri': container.innerHTML = renderAdminSantri(); break;
+                    case 'input': container.innerHTML = renderAdminInput(); break;
+                    case 'presensi': container.innerHTML = renderPresensi(); break;
+                    case 'leaderboard': container.innerHTML = renderLeaderboard(); break;
+                    case 'rekap': container.innerHTML = renderRekapSiswa(); break;
+                    case 'pengumuman': container.innerHTML = renderPengumuman(); break;
+                    case 'administrasi': container.innerHTML = renderAdministrasi(); break;
+                    case 'laporan': container.innerHTML = renderLaporan(); break;
+                    default: container.innerHTML = renderAdminDashboard();
+                }
+            } else {
+                switch (currentTab) {
+                    case 'dashboard': container.innerHTML = renderMuridDashboard(); break;
+                    case 'leaderboard': container.innerHTML = renderLeaderboard(); break;
+                    case 'profil': container.innerHTML = renderMuridProfil(); break;
+                    case 'pengumuman': container.innerHTML = renderPengumuman(); break;
+                    default: container.innerHTML = renderMuridDashboard();
+                }
+            }
+            bindEvents();
+        }
+
+        function renderAdminDashboard() {
+            const all = Object.values(data.students);
+            const total = all.length;
+            const totalSessions = data.sessions.length;
+            const totalActivities = data.sessions.reduce((a, s) => a + s.activities.length, 0);
+            const avgProgress = total ? Math.round(all.reduce((a, s) => a + getAvgProgress(s), 0) / total) : 0;
+            let html = `
+            <div class="card">
+              <div class="card-header"><h3>Dashboard Admin</h3></div>
+              <div class="grid-4">
+                <div style="background:var(--primary-bg);padding:16px;border-radius:var(--radius-sm);text-align:center;">
+                  <div style="font-weight:700;font-size:1.4rem;">${total}</div><div class="text-muted">Santri</div>
+                </div>
+                <div style="background:#f5f0e8;padding:16px;border-radius:var(--radius-sm);text-align:center;">
+                  <div style="font-weight:700;font-size:1.4rem;">${totalSessions}</div><div class="text-muted">Sesi</div>
+                </div>
+                <div style="background:#e8f5f0;padding:16px;border-radius:var(--radius-sm);text-align:center;">
+                  <div style="font-weight:700;font-size:1.4rem;">${totalActivities}</div><div class="text-muted">Aktivitas</div>
+                </div>
+                <div style="background:#f0e8f5;padding:16px;border-radius:var(--radius-sm);text-align:center;">
+                  <div style="font-weight:700;font-size:1.4rem;">${avgProgress}%</div><div class="text-muted">Rata-rata Progress</div>
+                </div>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-header"><h3>Ringkasan Santri</h3></div>
+              <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
+                <select id="classFilterDash" style="width:auto;padding:6px 12px;">
+                  <option value="all">Semua Kelas</option>
+                  ${data.classes.map(c => `<option value="${c}">${c}</option>`).join('')}
+                </select>
+              </div>
+              ${all.length===0?'<div class="text-muted">Belum ada santri.</div>':
+                all.filter(s => currentClassFilter==='all' || s.class===currentClassFilter).map(s => {
+                  const avg = getAvgProgress(s);
+                  const todayStr = new Date().toISOString().slice(0, 10);
+                  const info = s.dailyTarget ? getDailyTargetInfo(s.id, todayStr) : null;
+                  const p = s.progress || {};
+                  return `
+                    <div style="padding:10px 0;border-bottom:1px solid #f0f5f4;">
+                      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
+                        <div><strong>${s.name}</strong> <span class="tag">${s.class||'-'}</span> <span class="text-muted" style="font-size:0.8rem;margin-left:8px;">${s.currentHafalan||'-'}</span></div>
+                        <div>
+                          ${info ? `<span class="target-badge ${info.met?'met':'pending'}">${info.achieved}/${info.target} ayat</span>` : ''}
+                          <span class="badge-status ${getStatusBadge(s.latestRating||3)}" style="margin-left:8px;">${getStatusLabel(s.latestRating||3)}</span>
+                          <span style="font-weight:600;color:var(--primary);margin-left:10px;">${avg}% rata-rata</span>
+                        </div>
+                      </div>
+                      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;">
+                        <span class="tag" style="background:#eef7f5;">Tahsin ${p.tahsin||0}%</span>
+                        <span class="tag" style="background:#eef7f5;">Murajaah ${p.murajaah||0}%</span>
+                        <span class="tag" style="background:#eef7f5;">Ziyadah ${p.ziyadah||0}%</span>
+                        <span class="tag" style="background:#eef7f5;">Tilawah ${p.tilawah||0}%</span>
+                        <span class="tag" style="background:#eef7f5;">Materi ${p.materi||0}%</span>
+                      </div>
+                    </div>`;
+                }).join('')}
+            </div>`;
+            return html;
+        }
+
+        function renderAdminSantri() {
+            let html = `
+            <div class="card">
+              <div class="card-header">
+                <h3>Daftar Santri</h3>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                  <button class="btn btn-sm" id="addStudentBtn">+ Tambah Santri</button>
+                  <button class="btn btn-sm btn-secondary" id="addClassBtn">+ Tambah Kelas</button>
+                </div>
+              </div>
+              <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
+                <select id="classFilterSantri" style="width:auto;padding:6px 12px;">
+                  <option value="all">Semua Kelas</option>
+                  ${data.classes.map(c => `<option value="${c}">${c}</option>`).join('')}
+                </select>
+              </div>
+              ${Object.keys(data.students).length===0?'<div class="empty-state"><h4>Belum ada santri</h4></div>':
+                Object.entries(data.students).filter(([id,s]) => currentClassFilter==='all' || s.class===currentClassFilter).map(([id,s]) => `
+                  <div style="display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid #f0f5f4;flex-wrap:wrap;gap:8px;">
+                    <div>
+                      <strong>${s.name}</strong>
+                      <span class="tag">${s.class||'-'}</span>
+                      ${s.dailyTarget ? `<span class="tag" style="background:var(--primary-soft);color:var(--primary);">Target ${s.dailyTarget} ayat/hari</span>` : ''}
+                      <span class="text-muted" style="font-size:0.8rem;margin-left:10px;">${s.currentHafalan||'-'}</span>
+                    </div>
+                    <div>
+                      <span class="badge-status ${getStatusBadge(s.latestRating||3)}">${getStatusLabel(s.latestRating||3)}</span>
+                      <button class="btn btn-sm btn-secondary" data-edit-student="${id}" style="margin-left:8px;">Edit</button>
+                      <button class="btn btn-sm btn-secondary" data-delete-student="${id}" style="margin-left:4px;color:#b33;">Hapus</button>
+                    </div>
+                  </div>
+                `).join('')}
+            </div>`;
+            return html;
+        }
+
+        function renderAdminInput() {
+            const studentIds = Object.keys(data.students);
+            const todayStr = new Date().toISOString().slice(0, 10);
+            const ratingOptionsHtml = `<option value="">-- Lewati bagian ini --</option>
+                <option value="5">5 - Sangat Baik</option>
+                <option value="4">4 - Baik</option>
+                <option value="3">3 - Cukup</option>
+                <option value="2">2 - Perlu Bimbingan</option>
+                <option value="1">1 - Belum Menguasai</option>`;
+            let html = `
+            <div class="card">
+              <div class="card-header"><h3>Input Pembelajaran</h3><span class="sub">Isi kegiatan hari ini sekaligus, lalu Simpan Semua</span></div>
+              <form id="inputForm">
+                <div class="form-group">
+                  <label>Santri</label>
+                  <select id="inputStudent" required>
+                    <option value="">-- Pilih Santri --</option>
+                    ${studentIds.map(id => `<option value="${id}">${data.students[id].name}</option>`).join('')}
+                  </select>
+                </div>
+                <div class="form-group"><label>Tanggal</label><input type="date" id="inputDate" value="${todayStr}" required></div>
+
+                <details class="input-section" open>
+                  <summary>✅ Presensi</summary>
+                  <div class="form-group"><label>Status Kehadiran</label>
+                    <select id="presensiStatusInput">
+                      <option value="">-- Belum ditandai --</option>
+                      <option value="hadir">Hadir</option>
+                      <option value="izin">Izin</option>
+                      <option value="sakit">Sakit</option>
+                      <option value="alpa">Alpa</option>
+                    </select>
+                  </div>
+                  <div class="form-group"><label>Jam Datang</label><input type="time" id="presensiCheckIn"></div>
+                  <div class="form-group"><label>Jam Pulang</label><input type="time" id="presensiCheckOut"></div>
+                </details>
+
+                <details class="input-section" open>
+                  <summary>📖 Ziyadah (Hafalan Baru)</summary>
+                  <div class="form-group"><label>Surah</label><select id="ziyadahSurah">${surahOptionsHtml('')}</select></div>
+                  <div id="ziyadahSurahInfo"></div>
+                  <div class="form-group ayat-range-group">
+                    <label>Ayat</label>
+                    <div class="ayat-range-row">
+                      <select id="ziyadahAyatFrom"><option value="">dari</option></select>
+                      <span>–</span>
+                      <select id="ziyadahAyatTo"><option value="">sampai</option></select>
+                    </div>
+                  </div>
+                  <div class="form-group"><label>Predikat Kelancaran</label>
+                    <select id="ziyadahPredikat">
+                      <option value="mumtaz">Mumtaz (Sempurna)</option>
+                      <option value="jayyid_jiddan">Jayyid Jiddan (Sangat Baik)</option>
+                      <option value="jayyid">Jayyid (Baik)</option>
+                      <option value="maqbul">Maqbul (Cukup)</option>
+                      <option value="perlu_diulang">Perlu Diulang</option>
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label>Rekaman Suara Setoran (opsional)</label>
+                    <div id="audioRecorderBox">
+                      <button type="button" class="btn btn-sm btn-secondary" id="startRecordBtn">🎙️ Mulai Rekam</button>
+                      <button type="button" class="btn btn-sm" id="stopRecordBtn" style="display:none;background:var(--danger);color:#fff;">⏹ Berhenti (<span id="recordTimer">0:00</span>)</button>
+                      <div id="audioPreviewBox" class="mt-8"></div>
+                    </div>
+                  </div>
+                  <div class="form-group"><label>Penilaian Ziyadah</label><select id="ziyadahRating">${ratingOptionsHtml}</select></div>
+                  <div class="form-group"><label>Catatan Ziyadah</label><textarea id="ziyadahNotes" placeholder="Catatan untuk orang tua..."></textarea></div>
+                </details>
+
+                <details class="input-section" open>
+                  <summary>🔁 Murajaah (Ulang Hafalan)</summary>
+                  <div class="form-group"><label>Surah</label><select id="murajaahSurah">${surahOptionsHtml('')}</select></div>
+                  <div id="murajaahSurahInfo"></div>
+                  <div class="form-group ayat-range-group">
+                    <label>Ayat</label>
+                    <div class="ayat-range-row">
+                      <select id="murajaahAyatFrom"><option value="">dari</option></select>
+                      <span>–</span>
+                      <select id="murajaahAyatTo"><option value="">sampai</option></select>
+                    </div>
+                  </div>
+                  <div class="form-group"><label>Kelancaran</label>
+                    <select id="murajaahStatus">
+                      <option value="lancar">🟢 Lancar</option>
+                      <option value="tersendat">🟡 Tersendat</option>
+                      <option value="perlu_diulang">🔴 Perlu Diulang Lagi</option>
+                    </select>
+                  </div>
+                  <div class="form-group"><label>Penilaian Murajaah</label><select id="murajaahRating">${ratingOptionsHtml}</select></div>
+                  <div class="form-group"><label>Catatan Murajaah</label><textarea id="murajaahNotes" placeholder="Bagian mana yang perlu diulang di rumah..."></textarea></div>
+                </details>
+
+                <details class="input-section" open>
+                  <summary>📄 Tilawah</summary>
+                  <div class="form-group"><label>Juz</label>
+                    <select id="tilawahJuz"><option value="">-- Pilih Juz --</option>${Array.from({length:30},(_,i)=>`<option value="${i+1}">Juz ${i+1}</option>`).join('')}</select>
+                  </div>
+                  <div class="form-group"><label>Halaman</label><input type="text" id="tilawahHalaman" placeholder="24"></div>
+                  <div class="form-group"><label>Penilaian Tilawah</label><select id="tilawahRating">${ratingOptionsHtml}</select></div>
+                  <div class="form-group"><label>Catatan Tilawah</label><textarea id="tilawahNotes"></textarea></div>
+                </details>
+
+                <details class="input-section">
+                  <summary>📗 Tahsin (Iqra'/Talaqqi)</summary>
+                  <div class="form-group">
+                    <label>Jenis Tahsin</label>
+                    <select id="tahsinSubType"><option value="iqra">Iqra'</option><option value="talaqqi">Talaqqi (Al-Qur'an)</option></select>
+                  </div>
+                  <div id="tahsinIqraFields">
+                    <div class="form-group"><label>Iqra'</label><input type="text" id="iqraLevel" placeholder="4"></div>
+                    <div class="form-group"><label>Halaman</label><input type="text" id="iqraPages" placeholder="15-18"></div>
+                  </div>
+                  <div id="tahsinTalaqqiFields" style="display:none;">
+                    <div class="form-group"><label>Surah</label><select id="talaqqiSurah">${surahOptionsHtml('')}</select></div>
+                    <div id="talaqqiSurahInfo"></div>
+                    <div class="form-group ayat-range-group">
+                      <label>Ayat</label>
+                      <div class="ayat-range-row">
+                        <select id="talaqqiAyatFrom"><option value="">dari</option></select>
+                        <span>–</span>
+                        <select id="talaqqiAyatTo"><option value="">sampai</option></select>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="form-group"><label>Penilaian Tahsin</label><select id="tahsinRating">${ratingOptionsHtml}</select></div>
+                  <div class="form-group"><label>Catatan Tajwid/Makharijul Huruf</label><textarea id="tahsinNotes" placeholder="Contoh: Pengucapan huruf 'Ain dan Ha masih tertukar, mohon dilatih di rumah"></textarea></div>
+                </details>
+
+                <details class="input-section">
+                  <summary>📝 Materi Tambahan</summary>
+                  <div class="form-group"><label>Jenis</label><select id="materiSubType"><option value="fiqih">Fiqih</option><option value="tajwid">Tajwid</option></select></div>
+                  <div class="form-group"><label>Judul</label><input type="text" id="materiTitle" placeholder="Mad Thabi'i"></div>
+                  <div class="form-group"><label>Penilaian Materi</label><select id="materiRating">${ratingOptionsHtml}</select></div>
+                  <div class="form-group"><label>Catatan Materi</label><textarea id="materiNotes"></textarea></div>
+                </details>
+
+                <button type="submit" class="btn" style="width:100%;justify-content:center;margin-top:14px;">Simpan Semua</button>
+              </form>
+            </div>
+            <div class="card">
+              <div class="card-header"><h3>Murajaah Hari Ini</h3><span class="sub">Riwayat murajaah santri terpilih pada tanggal terpilih</span></div>
+              <div id="murajaahTodayWidget"></div>
+            </div>
+            <div class="card">
+              <div class="card-header"><h3>Target Ziyadah</h3><span class="sub">Otomatis dibandingkan dari data Ziyadah yang diinput</span></div>
+              <div id="dailyTargetWidget"></div>
+            </div>
+            <div class="card">
+              <div class="card-header"><h3>Referensi Surah, Juz &amp; Jumlah Ayat</h3><button class="btn btn-sm btn-secondary" id="viewSurahListBtn">Lihat Daftar 114 Surah</button></div>
+              <p class="text-muted">Gunakan dropdown Surah di atas saat mencatat Murajaah/Ziyadah/Talaqqi — jumlah ayat &amp; posisi juz akan tampil otomatis.</p>
+            </div>
+            <div class="card">
+              <div class="card-header"><h3>Kirim Laporan Hari Ini</h3></div>
+              <button class="btn btn-gold" id="sendDailyReportBtn">Kirim Laporan</button>
+              <div id="dailyReportPreview" class="mt-16" style="background:#f8fbfa;padding:14px;border-radius:var(--radius-sm);border:1px solid #e0ece8;"></div>
+            </div>`;
+            return html;
+        }
+
+        function renderPresensi() {
+            const studentIds = Object.keys(data.students);
+            const todayStr = new Date().toISOString().slice(0, 10);
+            const dateStr = currentPresensiDate || todayStr;
+            let html = `
+            <div class="card">
+              <div class="card-header"><h3>Presensi Kehadiran</h3></div>
+              <div class="form-group" style="max-width:220px;"><label>Tanggal</label><input type="date" id="presensiDate" value="${dateStr}"></div>
+              ${studentIds.length===0 ? '<div class="empty-state"><h4>Belum ada santri</h4></div>' : `
+              <table style="width:100%;border-collapse:collapse;font-size:0.88rem;">
+                <thead><tr style="text-align:left;border-bottom:1.5px solid var(--border);">
+                  <th style="padding:8px 4px;">Santri</th><th style="padding:8px 4px;">Status</th><th style="padding:8px 4px;">Jam Datang</th><th style="padding:8px 4px;">Jam Pulang</th>
+                </tr></thead>
+                <tbody>
+                  ${studentIds.map(id => {
+                    const s = data.students[id];
+                    const session = (data.sessions||[]).find(x => x.studentId === id && x.date === dateStr);
+                    const status = (session && session.attendanceStatus) || '';
+                    const checkIn = (session && session.checkIn) || '';
+                    const checkOut = (session && session.checkOut) || '';
+                    return `<tr style="border-bottom:1px solid var(--border);" data-presensi-row="${id}">
+                      <td style="padding:8px 4px;">${s.name}</td>
+                      <td style="padding:8px 4px;">
+                        <select class="presensi-status" data-student="${id}">
+                          <option value="">-</option>
+                          <option value="hadir" ${status==='hadir'?'selected':''}>Hadir</option>
+                          <option value="izin" ${status==='izin'?'selected':''}>Izin</option>
+                          <option value="sakit" ${status==='sakit'?'selected':''}>Sakit</option>
+                          <option value="alpa" ${status==='alpa'?'selected':''}>Alpa</option>
+                        </select>
+                      </td>
+                      <td style="padding:8px 4px;"><input type="time" class="presensi-checkin" data-student="${id}" value="${checkIn}"></td>
+                      <td style="padding:8px 4px;"><input type="time" class="presensi-checkout" data-student="${id}" value="${checkOut}"></td>
+                    </tr>`;
+                  }).join('')}
+                </tbody>
+              </table>
+              <button class="btn mt-16" id="savePresensiBtn">Simpan Presensi</button>`}
+            </div>`;
+            return html;
+        }
+
+        function renderPengumuman() {
+            const isAdmin = currentUser.role === 'admin';
+            const list = [...(data.announcements||[])].sort((a,b) => new Date(b.date) - new Date(a.date));
+            let html = `
+            <div class="card">
+              <div class="card-header"><h3>Pengumuman &amp; Buku Penghubung</h3></div>
+              ${isAdmin ? `
+              <form id="addAnnouncementForm">
+                <div class="form-group"><label>Pesan</label><textarea id="announcementMessage" placeholder="Contoh: Libur Senin depan, atau catatan khusus untuk hari ini..." required></textarea></div>
+                <button type="submit" class="btn" style="width:100%;justify-content:center;">Kirim Pengumuman</button>
+              </form>` : ''}
+              <div class="mt-16">
+                ${list.length===0 ? '<div class="empty-state"><h4>Belum ada pengumuman</h4></div>' :
+                  list.map(a => `
+                    <div style="padding:12px 0;border-bottom:1px solid #f0f5f4;">
+                      <div class="text-muted" style="font-size:0.78rem;">${formatDate(a.date)} &middot; ${a.author||'Ustadz'}</div>
+                      <div style="margin-top:4px;">${a.message}</div>
+                      ${isAdmin ? `<button class="btn btn-sm btn-secondary mt-8" data-delete-announcement="${a.id}" style="color:#b33;">Hapus</button>` : ''}
+                    </div>`).join('')}
+              </div>
+            </div>`;
+            return html;
+        }
+
+        function renderAdministrasi() {
+            const studentIds = Object.keys(data.students);
+            const monthKey = currentAdminMonth || getCurrentMonthKey();
+            let html = `
+            <div class="card">
+              <div class="card-header"><h3>Administrasi (SPP/Infaq)</h3></div>
+              <div class="form-group" style="max-width:220px;"><label>Bulan</label><input type="month" id="administrasiMonth" value="${monthKey}"></div>
+              ${studentIds.length===0 ? '<div class="empty-state"><h4>Belum ada santri</h4></div>' : `
+              <table style="width:100%;border-collapse:collapse;font-size:0.88rem;">
+                <thead><tr style="text-align:left;border-bottom:1.5px solid var(--border);">
+                  <th style="padding:8px 4px;">Santri</th><th style="padding:8px 4px;">Status</th><th style="padding:8px 4px;">Nominal</th>
+                </tr></thead>
+                <tbody>
+                  ${studentIds.map(id => {
+                    const s = data.students[id];
+                    const pay = s.payments && s.payments[monthKey] ? s.payments[monthKey] : { status: 'belum', nominal: '' };
+                    return `<tr style="border-bottom:1px solid var(--border);">
+                      <td style="padding:8px 4px;">${s.name}</td>
+                      <td style="padding:8px 4px;">
+                        <select class="admin-pay-status" data-student="${id}">
+                          <option value="belum" ${pay.status==='belum'?'selected':''}>Belum Lunas</option>
+                          <option value="lunas" ${pay.status==='lunas'?'selected':''}>Lunas</option>
+                        </select>
+                      </td>
+                      <td style="padding:8px 4px;"><input type="text" class="admin-pay-nominal" data-student="${id}" value="${pay.nominal||''}" placeholder="150000"></td>
+                    </tr>`;
+                  }).join('')}
+                </tbody>
+              </table>
+              <button class="btn mt-16" id="saveAdministrasiBtn">Simpan Administrasi</button>`}
+            </div>`;
+            return html;
+        }
+
+        function renderLeaderboard() {
+            const all = Object.values(data.students);
+            const sorted = [...all].sort((a, b) => (b.totalZiyadah || 0) - (a.totalZiyadah || 0));
+            let html = `
+            <div class="card">
+              <div class="card-header"><h3>Papan Peringkat Hafalan</h3><span class="sub">Berdasarkan total ayat Ziyadah</span></div>
+              <div style="margin-bottom:12px;display:flex;gap:10px;flex-wrap:wrap;">
+                <select id="classFilterLeader" style="width:auto;padding:6px 12px;">
+                  <option value="all">Semua Kelas</option>
+                  ${data.classes.map(c => `<option value="${c}">${c}</option>`).join('')}
+                </select>
+              </div>
+              ${sorted.length===0?'<div class="text-muted">Belum ada data.</div>':
+                sorted.filter(s => currentClassFilter==='all' || s.class===currentClassFilter).map((s, idx) => {
+                  const rank = idx + 1;
+                  let rankClass = '';
+                  if (rank === 1) rankClass = 'gold'; else if (rank === 2) rankClass = 'silver'; else if (rank === 3) rankClass = 'bronze';
+                  const medal = rank <= 3 ? '#' + rank : `#${rank}`;
+                  return `
+                    <div class="leaderboard-item">
+                      <div class="rank ${rankClass}">${medal}</div>
+                      <div class="info"><div class="name">${s.name}</div><div class="detail">${s.class||'-'} - ${s.currentHafalan||'-'}</div></div>
+                      <div class="score">${s.totalZiyadah || 0} ayat</div>
+                      <span class="badge-status ${getStatusBadge(s.latestRating||3)}">${getStatusLabel(s.latestRating||3)}</span>
+                    </div>`;
+                }).join('')}
+            </div>
+            <div class="card">
+              <div class="card-header"><h3>Lencana Prestasi</h3></div>
+              <div class="grid-3">
+                <div style="text-align:center;padding:16px;background:var(--primary-bg);border-radius:var(--radius-sm);">
+                  <div style="font-weight:700;">Hafiz Terbaik</div><div class="text-muted">${sorted.length ? sorted[0].name : '-'}</div>
+                </div>
+                <div style="text-align:center;padding:16px;background:#f5f0e8;border-radius:var(--radius-sm);">
+                  <div style="font-weight:700;">Peningkatan Terbaik</div><div class="text-muted">${sorted.length > 1 ? sorted[1].name : '-'}</div>
+                </div>
+                <div style="text-align:center;padding:16px;background:#e8f5f0;border-radius:var(--radius-sm);">
+                  <div style="font-weight:700;">Nilai Tertinggi</div><div class="text-muted">${all.length ? all.reduce((a,b) => (a.latestRating||0) > (b.latestRating||0) ? a : b).name : '-'}</div>
+                </div>
+              </div>
+            </div>`;
+            return html;
+        }
+
+        function renderRekapSiswa() {
+            const studentIds = Object.keys(data.students);
+            let html = `
+            <div class="card">
+              <div class="card-header"><h3>Rekap Lengkap Siswa</h3></div>
+              <div class="student-picker">
+                ${studentIds.map(id => `<button class="${id===currentStudentId?'active':''}" data-student="${id}">${data.students[id].name}</button>`).join('')}
+              </div>`;
+            const s = getStudent(currentStudentId);
+            if (!s) { html += `<div class="text-muted">Santri tidak ditemukan.</div></div>`; return html; }
+            const allSessions = getSessionsForStudent(currentStudentId);
+            const allActs = [];
+            for (const ses of allSessions) { for (const a of ses.activities) { allActs.push({ ...a, date: ses.date }); } }
+            const totalActs = allActs.length;
+            const avgRating = totalActs ? Math.round(allActs.reduce((a, b) => a + b.rating, 0) / totalActs * 10) / 10 : 0;
+            const totalZiyadah = s.totalZiyadah || 0;
+            html += `
+              <div class="recap-stat">
+                <div class="item"><div class="number">${totalActs}</div><div class="label">Total Aktivitas</div></div>
+                <div class="item"><div class="number">${avgRating}</div><div class="label">Rata-rata Nilai</div></div>
+                <div class="item"><div class="number">${totalZiyadah}</div><div class="label">Total Ayat Ziyadah</div></div>
+                <div class="item"><div class="number">${s.attendance||'0/0'}</div><div class="label">Kehadiran</div></div>
+              </div>
+              <div class="ring-row" style="margin:14px 0;">
+                ${progressRing(getAvgProgress(s), 'lg')}
+                <div>
+                  <div><strong>Hafalan Saat Ini:</strong> ${s.currentHafalan||'-'}</div>
+                  <div class="text-muted">Kelas ${s.class||'-'}</div>
+                </div>
+              </div>
+              ${(() => {
+                if (!s.dailyTarget) return '';
+                const todayStr = new Date().toISOString().slice(0, 10);
+                const info = getDailyTargetInfo(currentStudentId, todayStr);
+                const periodLabel = info.period === 'mingguan' ? 'Mingguan' : info.period === 'bulanan' ? 'Bulanan' : 'Harian';
+                return `
+                  <div class="target-widget mb-8">
+                    <div class="stat-item" style="flex:1;">
+                      <div class="stat-label"><span>Target ${periodLabel} Ziyadah (${getPeriodNounLabel(info.period)})</span><span>${info.achieved} / ${info.target} ayat</span></div>
+                      <div class="stat-bar"><div class="fill" style="width:${info.percent}%;"></div></div>
+                    </div>
+                    <span class="target-badge ${info.met?'met':'pending'}">${info.met?'Tercapai':'Belum tercapai'}</span>
+                  </div>`;
+              })()}
+              ${(() => {
+                const q = getOverallQuranProgress(currentStudentId);
+                return `
+                  <div class="quran-progress-summary mb-8">
+                    <div class="item"><div class="num">${q.percent}%</div><div class="text-muted">dari Al-Qur'an</div></div>
+                    <div class="item"><div class="num">${q.selesaiCount}/${q.totalSurah}</div><div class="text-muted">Surah selesai</div></div>
+                    <div class="item"><div class="num">${q.totalMemorized}</div><div class="text-muted">Total ayat dihafal</div></div>
+                  </div>
+                  <details class="mb-8">
+                    <summary style="cursor:pointer;font-weight:600;font-size:0.85rem;color:var(--primary);">Lihat rincian per Juz &amp; Surah</summary>
+                    <div class="mt-8">${surahProgressListHtml(currentStudentId)}</div>
+                  </details>`;
+              })()}
+              <hr class="divider">
+              <div style="max-height:400px;overflow-y:auto;">
+                ${allSessions.length===0?'<div class="text-muted">Belum ada kegiatan.</div>':
+                  allSessions.map(ses => `
+                    <div class="timeline-item">
+                      <div class="timeline-date">${formatDate(ses.date)}</div>
+                      ${ses.activities.map(a => `
+                        <div class="timeline-activity">
+                          <span class="act-label">${getActivityLabel(a.type)}</span>
+                          <span class="act-detail">${getActivityDetail(a)}</span>
+                          <span class="act-rating">${getRatingStars(a.rating||3)}</span>
+                        </div>
+                        ${a.notes ? `<div style="font-size:0.8rem;color:var(--text-light);padding-left:20px;margin-bottom:4px;">Catatan: ${a.notes}</div>` : ''}
+                        ${a.details && a.details.audioUrl ? `<div style="padding-left:20px;margin-bottom:6px;"><audio controls src="${a.details.audioUrl}" style="height:32px;max-width:280px;"></audio></div>` : ''}
+                      `).join('')}
+                    </div>`).join('')}
+              </div>
+              <div class="mt-16"><button class="btn btn-gold btn-sm" id="exportPdfBtn">Ekspor PDF</button></div>
+            </div>`;
+            return html;
+        }
+
+        function renderLaporan() {
+            let html = `
+            <div class="card">
+              <div class="card-header"><h3>Laporan Bulanan</h3></div>
+              <p class="text-muted">Ringkasan pencapaian semua santri. Klik tombol di bawah untuk ekspor PDF.</p>
+              <button class="btn btn-gold" id="exportAllPdfBtn">Ekspor Semua Laporan PDF</button>
+              <div id="reportContent" class="mt-16" style="background:#f8fbfa;padding:20px;border-radius:var(--radius-sm);border:1px solid #e0ece8;">
+                <div style="text-align:center;margin-bottom:16px;">
+                  <h2 style="color:var(--primary);">DARUTTAHSIN</h2>
+                  <p style="color:var(--text-light);">Laporan Perkembangan Tahfizh</p>
+                </div>
+                <table class="report-table">
+                  <thead><tr><th>Nama</th><th>Kelas</th><th>Progress</th><th>Hafalan</th><th>Nilai</th><th>Kehadiran</th></tr></thead>
+                  <tbody>
+                    ${Object.values(data.students).map(s => `
+                      <tr>
+                        <td><strong>${s.name}</strong></td><td>${s.class||'-'}</td><td>${getAvgProgress(s)}%</td>
+                        <td>${s.currentHafalan||'-'}</td><td>${getStatusLabel(s.latestRating||3)}</td><td>${s.attendance||'0/0'}</td>
+                      </tr>`).join('')}
+                  </tbody>
+                </table>
+                <div style="margin-top:12px;font-size:0.8rem;color:var(--text-light);">
+                  <p>Total Santri: ${Object.keys(data.students).length}</p>
+                  <p>Total Sesi: ${data.sessions.length}</p>
+                </div>
+              </div>
+            </div>`;
+            return html;
+        }
+
+        let currentExpandedDashboardStudent = null;
+
+        function renderMuridDashboard() {
+            const all = Object.values(data.students);
+            const announcements = [...(data.announcements||[])].sort((a,b) => new Date(b.date) - new Date(a.date)).slice(0, 3);
+            const todayStr = new Date().toISOString().slice(0, 10);
+            const setoranHariIni = all.map(s => {
+                const session = (data.sessions||[]).find(x => x.studentId === s.id && x.date === todayStr);
+                const ziyadahActs = session ? session.activities.filter(a => a.type === 'ziyadah') : [];
+                return { student: s, ziyadahActs };
+            }).filter(x => x.ziyadahActs.length > 0);
+
+            let html = `
+            <div class="card"><div class="card-header"><h3>Pencapaian Semua Santri</h3></div>
+              <p class="text-muted">Termotivasi untuk terus berkembang bersama. Klik nama santri untuk lihat pencapaiannya.</p>
+            </div>
+            <div class="card">
+              <div class="card-header"><h3>📣 Pengumuman dari Ustadz</h3></div>
+              ${announcements.length===0 ? '<div class="text-muted">Belum ada pengumuman.</div>' :
+                announcements.map(a => `
+                  <div style="padding:10px 0;border-bottom:1px solid #f0f5f4;">
+                    <div class="text-muted" style="font-size:0.78rem;">${formatDate(a.date)} &middot; ${a.author||'Ustadz'}</div>
+                    <div style="margin-top:4px;">${a.message}</div>
+                  </div>`).join('')}
+            </div>
+            <div class="card">
+              <div class="card-header"><h3>📖 Setoran Hafalan Hari Ini</h3></div>
+              ${setoranHariIni.length===0 ? '<div class="text-muted">Belum ada setoran Ziyadah tercatat hari ini.</div>' :
+                setoranHariIni.map(x => `
+                  <div style="padding:8px 0;border-bottom:1px solid #f0f5f4;">
+                    <strong>${x.student.name}</strong>
+                    ${x.ziyadahActs.map(a => `<div class="text-muted" style="font-size:0.85rem;">${getActivityDetail(a)}</div>`).join('')}
+                  </div>`).join('')}
+            </div>
+            <div class="grid-2">
+              ${all.map(s => {
+                const avg = getAvgProgress(s);
+                const expanded = currentExpandedDashboardStudent === s.id;
+                return `
+                  <div class="student-card" data-dashboard-student="${s.id}" style="cursor:pointer;">
+                    <div class="flex-between">
+                      <span class="name">${s.name}</span>
+                      <span class="badge-status ${getStatusBadge(s.latestRating||3)}">${getStatusLabel(s.latestRating||3)}</span>
+                    </div>
+                    <div class="hafalan">${s.currentHafalan||'-'}</div>
+                    <div class="ring-row">
+                      ${progressRing(avg)}
+                      <div class="ring-caption">Kehadiran<strong>${s.attendance||'0/0'}</strong></div>
+                      <div class="ring-caption" style="margin-left:auto;">${getRatingStars(s.latestRating||3)}</div>
+                    </div>
+                    <div class="text-muted" style="font-size:0.75rem;margin-top:10px;">Kelas: ${s.class||'-'} &middot; <span style="color:var(--primary);font-weight:600;">${expanded ? 'Sembunyikan ▲' : 'Lihat Pencapaian ▼'}</span></div>
+                    ${expanded ? `<div class="mt-16" onclick="event.stopPropagation();">${recentActivityBoxesHtml(s.id, ['ziyadah','tahsin','tilawah'])}</div>` : ''}
+                  </div>`;
+              }).join('')}
+            </div>`;
+            return html;
+        }
+
+        function renderMuridProfil() {
+            const studentIds = Object.keys(data.students);
+            let html = `
+            <div class="card">
+              <div class="card-header"><h3>Profil Santri</h3></div>
+              <div class="student-picker">
+                ${studentIds.map(id => `<button class="${id===currentStudentId?'active':''}" data-student="${id}">${data.students[id].name}</button>`).join('')}
+              </div>`;
+            const s = getStudent(currentStudentId);
+            if (s) {
+                const avg = getAvgProgress(s);
+                const q = getOverallQuranProgress(s.id);
+                const badges = getStudentBadges(s.id);
+                const attendanceRecap = getAttendanceRecap(s.id);
+                const monthKey = getCurrentMonthKey();
+                const pay = s.payments && s.payments[monthKey] ? s.payments[monthKey] : null;
+                const hafalanTarget = getHafalanTargetInfo(s.id);
+                const dailyInfo = s.dailyTarget ? getDailyTargetInfo(s.id, new Date().toISOString().slice(0,10)) : null;
+                const periodLabel = dailyInfo ? (dailyInfo.period === 'mingguan' ? 'Mingguan' : dailyInfo.period === 'bulanan' ? 'Bulanan' : 'Harian') : '';
+
+                html += `
+                <div class="ring-row" style="margin-bottom:4px;">
+                  ${progressRing(avg, 'lg')}
+                  <div>
+                    <div style="font-family:var(--font-display);font-weight:700;font-size:1.1rem;">${s.name}</div>
+                    <div class="text-muted">${s.class||'-'} &middot; Kehadiran ${s.attendance||'0/0'} &middot; Nilai Terakhir ${getRatingStars(s.latestRating||3)}</div>
+                  </div>
+                </div>
+
+                <div class="profile-box full-width mt-16">
+                  <h4>📌 Aktivitas Terbaru</h4>
+                  ${recentActivityBoxesHtml(s.id, ['ziyadah','murajaah','tilawah','tahsin','materi'])}
+                </div>
+
+                <div class="profile-grid">
+                  ${hafalanTarget ? `
+                  <div class="profile-box full-width">
+                    <h4>🎯 Target Hafalan</h4>
+                    <div class="text-muted" style="font-size:0.85rem;margin-bottom:8px;">${hafalanTarget.fromSurah} ayat ${hafalanTarget.fromAyat} &rarr; ${hafalanTarget.toSurah} ayat ${hafalanTarget.toAyat} (${hafalanTarget.total} ayat)</div>
+                    <div class="target-widget">
+                      <div class="stat-item" style="flex:1;">
+                        <div class="stat-label"><span>Tercapai</span><span>${hafalanTarget.achieved} / ${hafalanTarget.total} ayat</span></div>
+                        <div class="stat-bar"><div class="fill" style="width:${hafalanTarget.percent}%;"></div></div>
+                      </div>
+                      <span class="target-badge ${hafalanTarget.percent>=100?'met':'pending'}">${hafalanTarget.percent}%</span>
+                    </div>
+                  </div>` : ''}
+
+                  ${dailyInfo && dailyInfo.target ? `
+                  <div class="profile-box">
+                    <h4>⚡ Target ${periodLabel} Ziyadah</h4>
+                    <div class="target-widget">
+                      <div class="stat-item" style="flex:1;">
+                        <div class="stat-label"><span>${getPeriodNounLabel(dailyInfo.period)}</span><span>${dailyInfo.achieved} / ${dailyInfo.target} ayat</span></div>
+                        <div class="stat-bar"><div class="fill" style="width:${dailyInfo.percent}%;"></div></div>
+                      </div>
+                      <span class="target-badge ${dailyInfo.met?'met':'pending'}">${dailyInfo.met?'Tercapai':'Belum'}</span>
+                    </div>
+                  </div>` : ''}
+
+                  <div class="profile-box">
+                    <h4>📖 Progress Hafalan Al-Qur'an</h4>
+                    <div class="quran-progress-summary">
+                      <div class="item"><div class="num">${q.percent}%</div><div class="text-muted">dari Al-Qur'an</div></div>
+                      <div class="item"><div class="num">${q.selesaiCount}/${q.totalSurah}</div><div class="text-muted">Surah selesai</div></div>
+                    </div>
+                    <details class="mt-8">
+                      <summary style="cursor:pointer;font-weight:600;font-size:0.85rem;color:var(--primary);">Lihat rincian per Juz</summary>
+                      <div class="mt-8">${surahProgressListHtml(s.id)}</div>
+                    </details>
+                  </div>
+
+                  ${badges.length ? `
+                  <div class="profile-box">
+                    <h4>🏅 Lencana &amp; Penghargaan</h4>
+                    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                      ${badges.map(b => `<span class="tag" style="background:var(--gold-soft);color:var(--gold);font-weight:700;">${b.icon} ${b.label}</span>`).join('')}
+                    </div>
+                  </div>` : ''}
+
+                  ${attendanceRecap.total ? `
+                  <div class="profile-box">
+                    <h4>✅ Rekap Kehadiran</h4>
+                    <div class="quran-progress-summary">
+                      <div class="item"><div class="num">${attendanceRecap.hadir}</div><div class="text-muted">Hadir</div></div>
+                      <div class="item"><div class="num">${attendanceRecap.izin}</div><div class="text-muted">Izin</div></div>
+                      <div class="item"><div class="num">${attendanceRecap.sakit}</div><div class="text-muted">Sakit</div></div>
+                      <div class="item"><div class="num">${attendanceRecap.alpa}</div><div class="text-muted">Alpa</div></div>
+                    </div>
+                  </div>` : ''}
+
+                  <div class="profile-box">
+                    <h4>💳 Administrasi (SPP/Infaq Bulan Ini)</h4>
+                    <span class="target-badge ${pay && pay.status==='lunas' ? 'met' : 'pending'}">${pay && pay.status==='lunas' ? 'Lunas' : 'Belum Lunas'}</span>${pay && pay.nominal ? ` &middot; Rp ${pay.nominal}` : ''}
+                  </div>
+                </div>`;
+            }
+            html += `</div>`;
+            return html;
+        }
+
+        // ================================================================
+        //  EVENT BINDING
+        // ================================================================
+        function bindEvents() {
+            document.querySelectorAll('.student-picker button[data-student]').forEach(btn => {
+                btn.addEventListener('click', () => { currentStudentId = btn.dataset.student; render(); });
+            });
+
+            document.querySelectorAll('[data-dashboard-student]').forEach(card => {
+                card.addEventListener('click', () => {
+                    const id = card.dataset.dashboardStudent;
+                    currentExpandedDashboardStudent = currentExpandedDashboardStudent === id ? null : id;
+                    render();
+                });
+            });
+
+            document.querySelectorAll('#classFilterDash, #classFilterSantri, #classFilterLeader').forEach(el => {
+                if (el) { el.addEventListener('change', function() { currentClassFilter = this.value; render(); }); }
+            });
+
+            const addBtn = document.getElementById('addStudentBtn');
+            if (addBtn) {
+                addBtn.addEventListener('click', () => {
+                    showModal('Tambah Santri', `
+                <form id="addStudentForm">
+                  <div class="form-group"><label>Nama</label><input type="text" id="newStudentName" required></div>
+                  <div class="form-group"><label>ID (huruf kecil)</label><input type="text" id="newStudentId" required></div>
+                  <div class="form-group"><label>Kelas</label>
+                    <select id="newStudentClass">${data.classes.map(c => `<option value="${c}">${c}</option>`).join('')}</select>
+                  </div>
+                  <div class="form-group"><label>Target Ziyadah (jumlah ayat)</label><input type="number" id="newStudentTarget" min="0" value="5"></div>
+                  <div class="form-group"><label>Periode Target</label>
+                    <select id="newStudentTargetPeriod">
+                      <option value="harian" selected>Harian</option>
+                      <option value="mingguan">Mingguan</option>
+                      <option value="bulanan">Bulanan</option>
+                    </select>
+                  </div>
+                  <button type="submit" class="btn" style="width:100%;justify-content:center;">Tambah</button>
+                </form>`);
+                    document.getElementById('addStudentForm').addEventListener('submit', async (e) => {
+                        e.preventDefault();
+                        const name = document.getElementById('newStudentName').value.trim();
+                        const id = document.getElementById('newStudentId').value.trim().toLowerCase();
+                        const cls = document.getElementById('newStudentClass').value;
+                        const dailyTarget = parseInt(document.getElementById('newStudentTarget').value) || 0;
+                        const targetPeriod = document.getElementById('newStudentTargetPeriod').value;
+                        if (!name || !id) return;
+                        if (data.students[id]) { alert('ID sudah digunakan!'); return; }
+                        data.students[id] = {
+                            id, name, class: cls,
+                            targets: { tahsin: '', murajaah: '', ziyadah: '', materi: '' },
+                            progress: { tahsin: 0, murajaah: 0, ziyadah: 0, materi: 0 },
+                            currentHafalan: '-', attendance: '0/0', latestRating: 3, totalZiyadah: 0, dailyTarget, targetPeriod
+                        };
+                        const ok = await saveDataToFirebase();
+                        if (ok) { closeModal(); render(); }
+                    });
+                });
+            }
+
+            const addClassBtn = document.getElementById('addClassBtn');
+            if (addClassBtn) {
+                addClassBtn.addEventListener('click', () => {
+                    showModal('Tambah Kelas', `
+                <form id="addClassForm">
+                  <div class="form-group"><label>Nama Kelas</label><input type="text" id="newClassName" placeholder="Tahfizh 3" required></div>
+                  <button type="submit" class="btn" style="width:100%;justify-content:center;">Tambah</button>
+                </form>`);
+                    document.getElementById('addClassForm').addEventListener('submit', async (e) => {
+                        e.preventDefault();
+                        const name = document.getElementById('newClassName').value.trim();
+                        if (!name) return;
+                        if (data.classes.includes(name)) { alert('Kelas sudah ada!'); return; }
+                        data.classes.push(name);
+                        const ok = await saveDataToFirebase();
+                        if (ok) { closeModal(); render(); }
+                    });
+                });
+            }
+
+            document.querySelectorAll('[data-edit-student]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const id = btn.dataset.editStudent;
+                    const s = data.students[id];
+                    if (!s) return;
+                    showModal(`Edit Santri - ${s.name}`, `
+                <form id="editStudentForm">
+                  <div class="form-group"><label>Nama</label><input type="text" id="editStudentName" value="${s.name}" required></div>
+                  <div class="form-group"><label>Kelas</label>
+                    <select id="editStudentClass">${data.classes.map(c => `<option value="${c}" ${c===s.class?'selected':''}>${c}</option>`).join('')}</select>
+                  </div>
+                  <div class="form-group"><label>Hafalan</label><input type="text" id="editHafalan" value="${s.currentHafalan||''}"></div>
+                  <div class="form-group"><label>Kehadiran</label><input type="text" id="editAttendance" value="${s.attendance||''}"></div>
+                  <div class="form-group"><label>Total Ziyadah (ayat)</label><input type="number" id="editZiyadah" value="${s.totalZiyadah||0}"></div>
+                  <div class="form-group"><label>Target Ziyadah (jumlah ayat)</label><input type="number" id="editDailyTarget" min="0" value="${s.dailyTarget||0}"></div>
+                  <div class="form-group"><label>Periode Target</label>
+                    <select id="editTargetPeriod">
+                      <option value="harian" ${(s.targetPeriod||'harian')==='harian'?'selected':''}>Harian</option>
+                      <option value="mingguan" ${s.targetPeriod==='mingguan'?'selected':''}>Mingguan</option>
+                      <option value="bulanan" ${s.targetPeriod==='bulanan'?'selected':''}>Bulanan</option>
+                    </select>
+                  </div>
+                  <div class="form-group"><label>Target Tahsin</label><input type="text" id="editTargetTahsin" value="${s.targets.tahsin||''}"></div>
+                  <div class="form-group"><label>Target Murajaah</label><input type="text" id="editTargetMurajaah" value="${s.targets.murajaah||''}"></div>
+                  <div class="form-group"><label>Target Ziyadah</label><input type="text" id="editTargetZiyadah" value="${s.targets.ziyadah||''}"></div>
+                  <div class="form-group"><label>Target Materi</label><input type="text" id="editTargetMateri" value="${s.targets.materi||''}"></div>
+                  <hr class="divider">
+                  <p style="font-weight:700;margin-bottom:8px;">🎯 Target Hafalan (rentang surah)</p>
+                  <p class="text-muted" style="font-size:0.8rem;margin-bottom:10px;">Bisa mundur (mis. dari An-Nas ke Az-Zalzalah untuk Juz 30) atau maju (mis. dari Al-Baqarah ke An-Naba).</p>
+                  <div class="form-group"><label>Dari Surah</label><select id="editHafalanFromSurah">${surahOptionsHtml(s.hafalanTarget?.fromSurah||'')}</select></div>
+                  <div class="form-group"><label>Dari Ayat</label><select id="editHafalanFromAyat"><option value="">-</option></select></div>
+                  <div class="form-group"><label>Sampai Surah</label><select id="editHafalanToSurah">${surahOptionsHtml(s.hafalanTarget?.toSurah||'')}</select></div>
+                  <div class="form-group"><label>Sampai Ayat</label><select id="editHafalanToAyat"><option value="">-</option></select></div>
+                  <button type="submit" class="btn" style="width:100%;justify-content:center;">Simpan</button>
+                </form>`);
+                    // isi ulang dropdown ayat sesuai surah yang sudah tersimpan
+                    const fromSurahEl = document.getElementById('editHafalanFromSurah');
+                    const toSurahEl = document.getElementById('editHafalanToSurah');
+                    function populateEditHafalanAyat() {
+                        const fromSur = getSurahByName(fromSurahEl.value);
+                        document.getElementById('editHafalanFromAyat').innerHTML = fromSur ? ayatOptionsHtml(fromSur.a, s.hafalanTarget?.fromAyat||1) : '<option value="">-</option>';
+                        const toSur = getSurahByName(toSurahEl.value);
+                        document.getElementById('editHafalanToAyat').innerHTML = toSur ? ayatOptionsHtml(toSur.a, s.hafalanTarget?.toAyat||1) : '<option value="">-</option>';
+                    }
+                    populateEditHafalanAyat();
+                    fromSurahEl.addEventListener('change', () => {
+                        const sur = getSurahByName(fromSurahEl.value);
+                        document.getElementById('editHafalanFromAyat').innerHTML = sur ? ayatOptionsHtml(sur.a, 1) : '<option value="">-</option>';
+                    });
+                    toSurahEl.addEventListener('change', () => {
+                        const sur = getSurahByName(toSurahEl.value);
+                        document.getElementById('editHafalanToAyat').innerHTML = sur ? ayatOptionsHtml(sur.a, 1) : '<option value="">-</option>';
+                    });
+                    document.getElementById('editStudentForm').addEventListener('submit', async (e) => {
+                        e.preventDefault();
+                        s.name = document.getElementById('editStudentName').value.trim() || s.name;
+                        s.class = document.getElementById('editStudentClass').value;
+                        s.currentHafalan = document.getElementById('editHafalan').value.trim() || s.currentHafalan;
+                        s.attendance = document.getElementById('editAttendance').value.trim() || s.attendance;
+                        s.totalZiyadah = parseInt(document.getElementById('editZiyadah').value) || 0;
+                        s.dailyTarget = parseInt(document.getElementById('editDailyTarget').value) || 0;
+                        s.targetPeriod = document.getElementById('editTargetPeriod').value;
+                        s.targets.tahsin = document.getElementById('editTargetTahsin').value.trim() || s.targets.tahsin;
+                        s.targets.murajaah = document.getElementById('editTargetMurajaah').value.trim() || s.targets.murajaah;
+                        s.targets.ziyadah = document.getElementById('editTargetZiyadah').value.trim() || s.targets.ziyadah;
+                        s.targets.materi = document.getElementById('editTargetMateri').value.trim() || s.targets.materi;
+                        const hFromSurah = document.getElementById('editHafalanFromSurah').value;
+                        const hToSurah = document.getElementById('editHafalanToSurah').value;
+                        if (hFromSurah && hToSurah) {
+                            s.hafalanTarget = {
+                                fromSurah: hFromSurah,
+                                fromAyat: parseInt(document.getElementById('editHafalanFromAyat').value) || 1,
+                                toSurah: hToSurah,
+                                toAyat: parseInt(document.getElementById('editHafalanToAyat').value) || 1
+                            };
+                        } else {
+                            s.hafalanTarget = null;
+                        }
+                        const ok = await saveDataToFirebase();
+                        if (ok) { closeModal(); render(); }
+                    });
+                });
+            });
+
+            document.querySelectorAll('[data-delete-student]').forEach(btn => {
+                btn.addEventListener('click', async () => {
+                    const id = btn.dataset.deleteStudent;
+                    if (!confirm(`Hapus "${data.students[id]?.name}"?`)) return;
+                    delete data.students[id];
+                    data.sessions = data.sessions.filter(s => s.studentId !== id);
+                    if (currentStudentId === id) {
+                        const keys = Object.keys(data.students);
+                        currentStudentId = keys.length > 0 ? keys[0] : '';
+                    }
+                    await saveDataToFirebase();
+                    render();
+                });
+            });
+
+            document.getElementById('viewSurahListBtn')?.addEventListener('click', () => {
+                showModal('Daftar 114 Surah, Juz &amp; Jumlah Ayat', `
+                    <input type="text" id="surahSearchBox" placeholder="Cari surah..." style="margin-bottom:10px;">
+                    <div style="max-height:60vh;overflow-y:auto;">
+                    <table style="width:100%;border-collapse:collapse;font-size:0.85rem;" id="surahListTable">
+                      <thead><tr style="text-align:left;border-bottom:1.5px solid var(--border);">
+                        <th style="padding:6px 4px;">No</th><th style="padding:6px 4px;">Nama Surah</th><th style="padding:6px 4px;">Ayat</th><th style="padding:6px 4px;">Juz</th>
+                      </tr></thead>
+                      <tbody>
+                        ${SURAH_DATA.map(x => `<tr class="surah-row" data-search="${x.s.toLowerCase()}" style="border-bottom:1px solid var(--border);">
+                          <td style="padding:6px 4px;">${x.n}</td><td style="padding:6px 4px;">${x.s}</td><td style="padding:6px 4px;">${x.a}</td><td style="padding:6px 4px;">${x.j}</td>
+                        </tr>`).join('')}
+                      </tbody>
+                    </table>
+                    </div>`);
+                document.getElementById('surahSearchBox')?.addEventListener('input', function() {
+                    const q = this.value.toLowerCase();
+                    document.querySelectorAll('.surah-row').forEach(row => {
+                        row.style.display = row.dataset.search.includes(q) ? '' : 'none';
+                    });
+                });
+            });
+
+            function renderDailyTargetWidget() {
+                const widget = document.getElementById('dailyTargetWidget');
+                if (!widget) return;
+                const studentId = document.getElementById('inputStudent')?.value;
+                const dateStr = document.getElementById('inputDate')?.value;
+                if (!studentId || !dateStr) { widget.innerHTML = '<div class="text-muted">Pilih santri dan tanggal untuk melihat target.</div>'; return; }
+                const student = getStudent(studentId);
+                if (!student) { widget.innerHTML = ''; return; }
+                const info = getDailyTargetInfo(studentId, dateStr);
+                if (info.target === 0) {
+                    widget.innerHTML = `<div class="text-muted">${student.name} belum memiliki target. Atur di menu Santri &rarr; Edit.</div>`;
+                    return;
+                }
+                const badgeClass = info.met ? 'met' : 'pending';
+                const badgeText = info.met ? 'Tercapai' : 'Belum tercapai';
+                const periodLabel = info.period === 'mingguan' ? 'Mingguan' : info.period === 'bulanan' ? 'Bulanan' : 'Harian';
+                widget.innerHTML = `
+                    <div class="target-widget">
+                      <div class="stat-item" style="flex:1;">
+                        <div class="stat-label"><span>${student.name} &middot; Target ${periodLabel} (${getPeriodNounLabel(info.period)})</span><span>${info.achieved} / ${info.target} ayat</span></div>
+                        <div class="stat-bar"><div class="fill" style="width:${info.percent}%;"></div></div>
+                      </div>
+                      <span class="target-badge ${badgeClass}">${badgeText}</span>
+                    </div>`;
+            }
+
+            function renderMurajaahTodayWidget() {
+                const widget = document.getElementById('murajaahTodayWidget');
+                if (!widget) return;
+                const studentId = document.getElementById('inputStudent')?.value;
+                const dateStr = document.getElementById('inputDate')?.value;
+                if (!studentId || !dateStr) { widget.innerHTML = '<div class="text-muted">Pilih santri dan tanggal.</div>'; return; }
+                const session = (data.sessions || []).find(s => s.studentId === studentId && s.date === dateStr);
+                const murajaahActs = session ? session.activities.filter(a => a.type === 'murajaah') : [];
+                if (!murajaahActs.length) { widget.innerHTML = '<div class="text-muted">Belum ada murajaah tercatat pada tanggal ini.</div>'; return; }
+                const statusMap = { lancar: ['🟢', 'Lancar'], tersendat: ['🟡', 'Tersendat'], perlu_diulang: ['🔴', 'Perlu Diulang Lagi'] };
+                widget.innerHTML = murajaahActs.map(a => {
+                    const st = statusMap[a.details && a.details.status] || ['⚪', '-'];
+                    return `<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid #f0f5f4;">
+                        <span>${a.details.surah||'-'} ayat ${a.details.ayat||'-'}</span>
+                        <span>${st[0]} ${st[1]}</span>
+                    </div>`;
+                }).join('');
+            }
+
+            // ---- Rekaman audio setoran Ziyadah (MediaRecorder -> upload ke Firebase Storage) ----
+            function setupAudioRecorder() {
+                const startBtn = document.getElementById('startRecordBtn');
+                const stopBtn = document.getElementById('stopRecordBtn');
+                const preview = document.getElementById('audioPreviewBox');
+                const timerEl = document.getElementById('recordTimer');
+                if (!startBtn || !stopBtn) return;
+                let mediaRecorder = null, chunks = [], timerInterval = null, seconds = 0;
+
+                startBtn.addEventListener('click', async () => {
+                    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                        alert('Perangkat/browser ini tidak mendukung perekaman audio.'); return;
+                    }
+                    try {
+                        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                        chunks = [];
+                        mediaRecorder = new MediaRecorder(stream);
+                        mediaRecorder.ondataavailable = (e) => chunks.push(e.data);
+                        mediaRecorder.onstop = () => {
+                            const blob = new Blob(chunks, { type: 'audio/webm' });
+                            window.recordedAudioBlob = blob;
+                            const url = URL.createObjectURL(blob);
+                            preview.innerHTML = `<audio controls src="${url}" style="width:100%;"></audio>
+                                <button type="button" class="btn btn-sm btn-secondary mt-8" id="deleteRecordBtn">🗑 Hapus Rekaman</button>`;
+                            document.getElementById('deleteRecordBtn')?.addEventListener('click', () => {
+                                window.recordedAudioBlob = null; preview.innerHTML = '';
+                            });
+                            stream.getTracks().forEach(t => t.stop());
+                            clearInterval(timerInterval);
+                        };
+                        mediaRecorder.start();
+                        seconds = 0;
+                        timerEl.textContent = '0:00';
+                        timerInterval = setInterval(() => {
+                            seconds++;
+                            timerEl.textContent = `${Math.floor(seconds/60)}:${String(seconds%60).padStart(2,'0')}`;
+                        }, 1000);
+                        startBtn.style.display = 'none';
+                        stopBtn.style.display = 'inline-flex';
+                    } catch (err) {
+                        alert('Tidak bisa mengakses mikrofon. Pastikan izin mikrofon diberikan.');
+                    }
+                });
+                stopBtn.addEventListener('click', () => {
+                    if (mediaRecorder && mediaRecorder.state !== 'inactive') mediaRecorder.stop();
+                    startBtn.style.display = 'inline-flex';
+                    stopBtn.style.display = 'none';
+                });
+            }
+
+            const inputForm = document.getElementById('inputForm');
+            if (inputForm) {
+                document.getElementById('ziyadahSurah')?.addEventListener('change', function() {
+                    document.getElementById('ziyadahSurahInfo').innerHTML = surahInfoHtml(this.value);
+                    populateAyatDropdowns(this.value, 'ziyadahAyatFrom', 'ziyadahAyatTo');
+                });
+                document.getElementById('murajaahSurah')?.addEventListener('change', function() {
+                    document.getElementById('murajaahSurahInfo').innerHTML = surahInfoHtml(this.value);
+                    populateAyatDropdowns(this.value, 'murajaahAyatFrom', 'murajaahAyatTo');
+                });
+                document.getElementById('talaqqiSurah')?.addEventListener('change', function() {
+                    document.getElementById('talaqqiSurahInfo').innerHTML = surahInfoHtml(this.value);
+                    populateAyatDropdowns(this.value, 'talaqqiAyatFrom', 'talaqqiAyatTo');
+                });
+                [['ziyadahAyatFrom','ziyadahAyatTo'], ['murajaahAyatFrom','murajaahAyatTo'], ['talaqqiAyatFrom','talaqqiAyatTo']].forEach(([fromId, toId]) => {
+                    document.getElementById(fromId)?.addEventListener('change', function() {
+                        const toEl = document.getElementById(toId);
+                        if (toEl && parseInt(toEl.value) < parseInt(this.value)) toEl.value = this.value;
+                    });
+                });
+                document.getElementById('inputStudent')?.addEventListener('change', () => { renderDailyTargetWidget(); renderMurajaahTodayWidget(); });
+                document.getElementById('inputDate')?.addEventListener('change', () => {
+                    renderDailyTargetWidget(); renderMurajaahTodayWidget(); prefillPresensiFromSession();
+                });
+                setTimeout(() => { renderDailyTargetWidget(); renderMurajaahTodayWidget(); prefillPresensiFromSession(); }, 50);
+                setupAudioRecorder();
+
+                function prefillPresensiFromSession() {
+                    const studentId = document.getElementById('inputStudent')?.value;
+                    const dateStr = document.getElementById('inputDate')?.value;
+                    const statusEl = document.getElementById('presensiStatusInput');
+                    if (!studentId || !dateStr || !statusEl) return;
+                    const session = (data.sessions||[]).find(s => s.studentId === studentId && s.date === dateStr);
+                    statusEl.value = (session && session.attendanceStatus) || '';
+                    document.getElementById('presensiCheckIn').value = (session && session.checkIn) || '';
+                    document.getElementById('presensiCheckOut').value = (session && session.checkOut) || '';
+                }
+                document.getElementById('inputStudent')?.addEventListener('change', prefillPresensiFromSession);
+
+                document.getElementById('tahsinSubType')?.addEventListener('change', function() {
+                    const isIqra = this.value === 'iqra';
+                    document.getElementById('tahsinIqraFields').style.display = isIqra ? 'block' : 'none';
+                    document.getElementById('tahsinTalaqqiFields').style.display = isIqra ? 'none' : 'block';
+                });
+
+                inputForm.addEventListener('submit', async (e) => {
+                    e.preventDefault();
+                    const submitBtn = inputForm.querySelector('button[type="submit"]');
+                    const studentId = document.getElementById('inputStudent').value;
+                    const date = document.getElementById('inputDate').value;
+                    if (!studentId || !date) { alert('Pilih santri dan tanggal terlebih dahulu!'); return; }
+
+                    const activities = [];
+
+                    // --- Ziyadah ---
+                    const zSurah = document.getElementById('ziyadahSurah').value.trim();
+                    if (zSurah) {
+                        const from = document.getElementById('ziyadahAyatFrom').value;
+                        const to = document.getElementById('ziyadahAyatTo').value;
+                        const rating = parseInt(document.getElementById('ziyadahRating').value);
+                        if (!from || !to) { alert('Bagian Ziyadah: pilih ayat dari & sampai!'); return; }
+                        if (!rating) { alert('Bagian Ziyadah: pilih Penilaian!'); return; }
+                        const ayat = from === to ? from : `${from}-${to}`;
+                        const details = { surah: zSurah, ayat, predikat: document.getElementById('ziyadahPredikat').value };
+                        if (window.recordedAudioBlob) {
+                            if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'Mengunggah audio...'; }
+                            try {
+                                const path = `audio/${studentId}/${Date.now()}.webm`;
+                                const ref = firebase.storage().ref(path);
+                                await ref.put(window.recordedAudioBlob);
+                                details.audioUrl = await ref.getDownloadURL();
+                            } catch (err) {
+                                console.error('Upload audio gagal:', err);
+                                alert('Rekaman gagal diunggah (cek pengaturan Firebase Storage). Data Ziyadah tetap disimpan tanpa audio.');
+                            }
+                        }
+                        activities.push({ type: 'ziyadah', rating, notes: document.getElementById('ziyadahNotes').value.trim(), details });
+                        const parts = ayat.split('-');
+                        const totalAyat = parts.length === 2 ? (parseInt(parts[1]) - parseInt(parts[0]) + 1) : 1;
+                        if (totalAyat > 0) { const s = data.students[studentId]; if (s) s.totalZiyadah = (s.totalZiyadah || 0) + totalAyat; }
+                        const s2 = data.students[studentId];
+                        if (s2) s2.currentHafalan = `${zSurah} ayat ${ayat}`;
+                    }
+
+                    // --- Murajaah ---
+                    const mSurah = document.getElementById('murajaahSurah').value.trim();
+                    if (mSurah) {
+                        const from = document.getElementById('murajaahAyatFrom').value;
+                        const to = document.getElementById('murajaahAyatTo').value;
+                        const rating = parseInt(document.getElementById('murajaahRating').value);
+                        if (!from || !to) { alert('Bagian Murajaah: pilih ayat dari & sampai!'); return; }
+                        if (!rating) { alert('Bagian Murajaah: pilih Penilaian!'); return; }
+                        const ayat = from === to ? from : `${from}-${to}`;
+                        activities.push({ type: 'murajaah', rating, notes: document.getElementById('murajaahNotes').value.trim(), details: { surah: mSurah, ayat, status: document.getElementById('murajaahStatus').value } });
+                    }
+
+                    // --- Tilawah ---
+                    const tJuz = document.getElementById('tilawahJuz').value;
+                    const tHalaman = document.getElementById('tilawahHalaman').value.trim();
+                    if (tJuz || tHalaman) {
+                        const rating = parseInt(document.getElementById('tilawahRating').value);
+                        if (!rating) { alert('Bagian Tilawah: pilih Penilaian!'); return; }
+                        activities.push({ type: 'tilawah', rating, notes: document.getElementById('tilawahNotes').value.trim(), details: { juz: tJuz || '-', halaman: tHalaman || '-' } });
+                    }
+
+                    // --- Tahsin ---
+                    const tahsinSub = document.getElementById('tahsinSubType').value;
+                    const iqraLevel = document.getElementById('iqraLevel').value.trim();
+                    const talaqqiSurah = document.getElementById('talaqqiSurah').value.trim();
+                    const tahsinFilled = tahsinSub === 'iqra' ? !!iqraLevel : !!talaqqiSurah;
+                    if (tahsinFilled) {
+                        const rating = parseInt(document.getElementById('tahsinRating').value);
+                        if (!rating) { alert('Bagian Tahsin: pilih Penilaian!'); return; }
+                        const details = {};
+                        if (tahsinSub === 'iqra') {
+                            details.iqraLevel = iqraLevel || '-';
+                            details.pages = document.getElementById('iqraPages').value.trim() || '-';
+                        } else {
+                            const from = document.getElementById('talaqqiAyatFrom').value;
+                            const to = document.getElementById('talaqqiAyatTo').value;
+                            if (!from || !to) { alert('Bagian Tahsin (Talaqqi): pilih ayat dari & sampai!'); return; }
+                            details.surah = talaqqiSurah;
+                            details.ayat = from === to ? from : `${from}-${to}`;
+                        }
+                        activities.push({ type: 'tahsin', subType: tahsinSub, rating, notes: document.getElementById('tahsinNotes').value.trim(), details });
+                    }
+
+                    // --- Materi ---
+                    const materiTitle = document.getElementById('materiTitle').value.trim();
+                    if (materiTitle) {
+                        const rating = parseInt(document.getElementById('materiRating').value);
+                        if (!rating) { alert('Bagian Materi: pilih Penilaian!'); return; }
+                        activities.push({ type: 'materi', subType: document.getElementById('materiSubType').value, rating, notes: document.getElementById('materiNotes').value.trim(), details: { title: materiTitle } });
+                    }
+
+                    const presensiStatus = document.getElementById('presensiStatusInput').value;
+                    const checkIn = document.getElementById('presensiCheckIn').value;
+                    const checkOut = document.getElementById('presensiCheckOut').value;
+
+                    if (!activities.length && !presensiStatus) { alert('Isi minimal satu kegiatan atau presensi sebelum menyimpan!'); return; }
+
+                    let session = data.sessions.find(s => s.studentId === studentId && s.date === date);
+                    if (!session) { session = { date, studentId, activities: [] }; data.sessions.push(session); }
+                    for (const act of activities) session.activities.push(act);
+                    if (presensiStatus) session.attendanceStatus = presensiStatus;
+                    else if (activities.length && !session.attendanceStatus) session.attendanceStatus = 'hadir';
+                    if (checkIn) session.checkIn = checkIn;
+                    if (checkOut) session.checkOut = checkOut;
+
+                    const student = data.students[studentId];
+                    if (student) {
+                        for (const type of ['tahsin','murajaah','ziyadah','tilawah','materi']) {
+                            const latest = getLatestActivity(studentId, type);
+                            if (latest) {
+                                student.progress[type] = Math.min(100, Math.round((latest.rating / 5) * 100));
+                                student.latestRating = latest.rating;
+                            }
+                        }
+                        const sessionsForStudent = getSessionsForStudent(studentId);
+                        const total = sessionsForStudent.length;
+                        const attended = sessionsForStudent.filter(s => s.attendanceStatus === 'hadir' || s.activities.length > 0).length;
+                        student.attendance = `${attended}/${total}`;
+                    }
+
+                    if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'Menyimpan...'; }
+                    const ok = await saveDataToFirebase();
+                    if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = 'Simpan Semua'; }
+                    if (ok) {
+                        window.recordedAudioBlob = null;
+                        render();
+                        alert(`Tersimpan! ${activities.length} kegiatan tercatat${presensiStatus ? ' + presensi' : ''}.`);
+                    }                });
+            }
+
+            const sendBtn = document.getElementById('sendDailyReportBtn');
+            if (sendBtn) {
+                sendBtn.addEventListener('click', () => {
+                    const todayStr = new Date().toISOString().slice(0, 10);
+                    const studentId = document.getElementById('inputStudent')?.value;
+                    if (!studentId) { alert('Pilih santri!'); return; }
+                    const student = data.students[studentId];
+                    if (!student) return;
+                    const session = data.sessions.find(s => s.studentId === studentId && s.date === todayStr);
+                    if (!session || session.activities.length === 0) { alert('Belum ada kegiatan hari ini.'); return; }
+                    const acts = session.activities;
+                    let report = `Perkembangan Mengaji ${student.name}\n\nAlhamdulillah, hari ini ${student.name} mengikuti:\n\n`;
+                    for (const a of acts) {
+                        report += `${getActivityLabel(a.type)}: ${getActivityDetail(a)} - ${getRatingLabel(a.rating||3)}\n`;
+                    }
+                    const notes = acts.map(a => a.notes).filter(Boolean);
+                    if (notes.length) report += `\nCatatan: ${notes.join(' ')}`;
+                    report += `\n\nJazakumullahu khairan, Ayah/Bunda.`;
+                    document.getElementById('dailyReportPreview').innerHTML =
+                        `<pre style="white-space:pre-wrap;font-family:var(--font);font-size:0.9rem;background:#f8fbfa;padding:12px;border-radius:8px;">${report}</pre>
+                    <button class="btn btn-sm mt-8" id="copyReportBtn">Salin</button>`;
+                    setTimeout(() => {
+                        document.getElementById('copyReportBtn')?.addEventListener('click', () => {
+                            navigator.clipboard.writeText(report).then(() => alert('Tersalin!'))
+                                .catch(() => {
+                                    const ta = document.createElement('textarea');
+                                    ta.value = report; document.body.appendChild(ta); ta.select();
+                                    document.execCommand('copy'); ta.remove(); alert('Tersalin!');
+                                });
+                        });
+                    }, 50);
+                    alert('Laporan siap!');
+                });
+            }
+
+            // ---- Presensi ----
+            document.getElementById('presensiDate')?.addEventListener('change', function() {
+                currentPresensiDate = this.value; render();
+            });
+            document.getElementById('savePresensiBtn')?.addEventListener('click', async () => {
+                const dateStr = document.getElementById('presensiDate').value;
+                document.querySelectorAll('.presensi-status').forEach(sel => {
+                    const id = sel.dataset.student;
+                    const status = sel.value;
+                    const checkIn = document.querySelector(`.presensi-checkin[data-student="${id}"]`)?.value || '';
+                    const checkOut = document.querySelector(`.presensi-checkout[data-student="${id}"]`)?.value || '';
+                    if (!status) return;
+                    let session = data.sessions.find(s => s.studentId === id && s.date === dateStr);
+                    if (!session) { session = { date: dateStr, studentId: id, activities: [] }; data.sessions.push(session); }
+                    session.attendanceStatus = status;
+                    if (checkIn) session.checkIn = checkIn;
+                    if (checkOut) session.checkOut = checkOut;
+                });
+                const ok = await saveDataToFirebase();
+                if (ok) { alert('Presensi tersimpan!'); render(); }
+            });
+
+            // ---- Pengumuman ----
+            document.getElementById('addAnnouncementForm')?.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const message = document.getElementById('announcementMessage').value.trim();
+                if (!message) return;
+                data.announcements = data.announcements || [];
+                data.announcements.push({ id: generateId(), date: new Date().toISOString().slice(0,10), message, author: 'Ustadz' });
+                const ok = await saveDataToFirebase();
+                if (ok) render();
+            });
+            document.querySelectorAll('[data-delete-announcement]').forEach(btn => {
+                btn.addEventListener('click', async () => {
+                    if (!confirm('Hapus pengumuman ini?')) return;
+                    const id = btn.dataset.deleteAnnouncement;
+                    data.announcements = (data.announcements||[]).filter(a => a.id !== id);
+                    const ok = await saveDataToFirebase();
+                    if (ok) render();
+                });
+            });
+
+            // ---- Administrasi ----
+            document.getElementById('administrasiMonth')?.addEventListener('change', function() {
+                currentAdminMonth = this.value; render();
+            });
+            document.getElementById('saveAdministrasiBtn')?.addEventListener('click', async () => {
+                const monthKey = document.getElementById('administrasiMonth').value;
+                document.querySelectorAll('.admin-pay-status').forEach(sel => {
+                    const id = sel.dataset.student;
+                    const status = sel.value;
+                    const nominal = document.querySelector(`.admin-pay-nominal[data-student="${id}"]`)?.value || '';
+                    const s = data.students[id];
+                    if (!s) return;
+                    s.payments = s.payments || {};
+                    s.payments[monthKey] = { status, nominal };
+                });
+                const ok = await saveDataToFirebase();
+                if (ok) { alert('Data administrasi tersimpan!'); render(); }
+            });
+
+            document.getElementById('exportPdfBtn')?.addEventListener('click', () => {
+                const s = getStudent(currentStudentId);
+                if (!s) return;
+                const allSessions = getSessionsForStudent(currentStudentId);
+                let content = `
+              <div class="pdf-content">
+                <div class="header">
+                  <h1>DARUTTAHSIN</h1>
+                  <p>Laporan Perkembangan Santri</p>
+                  <p style="font-size:1.2rem;font-weight:700;">${s.name}</p>
+                </div>
+                <p><strong>Kelas:</strong> ${s.class||'-'}</p>
+                <p><strong>Hafalan Saat Ini:</strong> ${s.currentHafalan||'-'}</p>
+                <p><strong>Kehadiran:</strong> ${s.attendance||'0/0'}</p>
+                <p><strong>Progress:</strong> ${getAvgProgress(s)}%</p>
+                <hr>
+                <h3>Riwayat Kegiatan</h3>
+                <table>
+                  <thead><tr><th>Tanggal</th><th>Kegiatan</th><th>Detail</th><th>Nilai</th></tr></thead>
+                  <tbody>
+                    ${allSessions.map(ses => ses.activities.map(a => `
+                      <tr><td>${formatDate(ses.date)}</td><td>${getActivityLabel(a.type)}</td><td>${getActivityDetail(a)}</td><td>${getRatingStars(a.rating||3)}</td></tr>
+                    `).join('')).join('')}
+                  </tbody>
+                </table>
+                <p style="margin-top:16px;font-size:0.8rem;color:#666;">Dicetak dari Daruttahsin</p>
+              </div>`;
+                const win = window.open('', '_blank');
+                if (win) {
+                    win.document.write(`<html><head><title>Laporan ${s.name}</title><style>body{font-family:'Inter',sans-serif;padding:20px;}table{width:100%;border-collapse:collapse;}th,td{border:1px solid #ddd;padding:8px;text-align:left;}th{background:#eafaf7;}</style></head><body>${content}</body></html>`);
+                    win.document.close();
+                    win.print();
+                }
+            });
+
+            document.getElementById('exportAllPdfBtn')?.addEventListener('click', () => {
+                const content = document.getElementById('reportContent');
+                if (!content) return;
+                const opt = { margin: 0.5, filename: 'Laporan_Daruttahsin.pdf', image: { type: 'jpeg', quality: 0.98 }, html2canvas: { scale: 2 }, jsPDF: { unit: 'in', format: 'a4', orientation: 'landscape' } };
+                html2pdf().set(opt).from(content).save();
+            });
+
+            document.getElementById('hamburgerBtn').addEventListener('click', toggleSidebar);
+            document.getElementById('sidebarOverlay').addEventListener('click', closeSidebar);
+
+            document.getElementById('logoutBtn').addEventListener('click', () => {
+                if (confirm('Yakin keluar?')) {
+                    currentUser = null;
+                    document.getElementById('app').classList.remove('active');
+                    document.getElementById('loginPage').classList.remove('hidden');
+                    document.getElementById('loginPage').style.display = 'flex';
+                    closeSidebar();
+                }
+            });
+        }
+
+        function toggleSidebar() { sidebarOpen = !sidebarOpen; updateSidebarState(); }
+        function closeSidebar() { sidebarOpen = false; updateSidebarState(); }
+
+        function updateSidebarState() {
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('sidebarOverlay');
+            const main = document.getElementById('mainContent');
+            if (sidebarOpen) {
+                sidebar.classList.add('open'); overlay.classList.add('show');
+                if (window.innerWidth > 760) main.classList.add('shifted');
+            } else {
+                sidebar.classList.remove('open'); overlay.classList.remove('show'); main.classList.remove('shifted');
+            }
+        }
+        window.addEventListener('resize', () => {
+            if (window.innerWidth > 760 && sidebarOpen) document.getElementById('mainContent').classList.add('shifted');
+            else document.getElementById('mainContent').classList.remove('shifted');
+            if (window.innerWidth <= 760) document.getElementById('mainContent').classList.remove('shifted');
+        });
+
+        function showModal(title, content) {
+            const overlay = document.getElementById('modalOverlay');
+            const box = document.getElementById('modalBox');
+            box.innerHTML = `<h2>${title}</h2>${content}`;
+            overlay.classList.remove('hidden');
+            overlay.onclick = (e) => { if (e.target === overlay) closeModal(); };
+        }
+        function closeModal() { document.getElementById('modalOverlay').classList.add('hidden'); }
+
+        // ================================================================
+        //  LOGIN
+        // ================================================================
+        document.getElementById('loginForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const username = document.getElementById('loginUsername').value.trim();
+            const password = document.getElementById('loginPassword').value.trim();
+            const errorEl = document.getElementById('loginError');
+            errorEl.textContent = '';
+
+            if (!bothLoaded()) { errorEl.textContent = 'Masih memuat data, tunggu sebentar...'; return; }
+
+            const user = users[username];
+            if (user && user.password === password) {
+                currentUser = { username, role: user.role };
+                document.getElementById('loginPage').classList.add('hidden');
+                document.getElementById('loginPage').style.display = 'none';
+                document.getElementById('app').classList.add('active');
+                currentTab = 'dashboard';
+                render();
+            } else {
+                errorEl.textContent = 'Username atau password salah.';
+            }
+        });
+
+        document.getElementById('loginPage').style.display = 'flex';
+        document.getElementById('loginPage').classList.remove('hidden');
+        document.getElementById('app').classList.remove('active');
+        document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModal(); });
+
+        console.log('Daruttahsin - Firebase Realtime Database, login & data sinkron live antar perangkat');
+    </script>
+</body>
+</html>
