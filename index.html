@@ -727,6 +727,27 @@
         .cam-shoot { background: #f3c75a; color: #3a2a00; }
         .cam-sec { background: rgba(255,255,255,.14); color: #fff; }
         .cam-ok { background: #3d9a6a; color: #fff; }
+
+        /* ===== PENGINGAT PEMBAYARAN ===== */
+        .rem-card { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; padding: 16px 18px; margin-bottom: 14px; border-radius: var(--radius-lg);
+            border: 1.5px solid #f0d9a8; background: linear-gradient(120deg, #fff8e8, #fdf1d6); box-shadow: 0 6px 18px rgba(194,135,46,0.12); }
+        .rem-card.soon { border-color: #f0b27a; background: linear-gradient(120deg, #fff1e3, #ffe6cf); }
+        .rem-card.late { border-color: #e8a3a3; background: linear-gradient(120deg, #fdecec, #fbdcdc); }
+        .rem-card.wait { border-color: #b9d0ee; background: linear-gradient(120deg, #eef5fd, #e1edfa); box-shadow: none; }
+        .rem-ico { font-size: 1.9rem; flex: none; }
+        .rem-body { flex: 1; min-width: 220px; }
+        .rem-title { font-family: var(--font-display); font-weight: 800; font-size: 1.02rem; color: var(--ink); }
+        .rem-msg { font-size: 0.86rem; color: var(--ink-soft); margin: 4px 0 8px; white-space: pre-line; line-height: 1.45; }
+        .rem-meta { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 0.8rem; font-weight: 700; color: var(--ink); }
+        .rem-meta .due { color: var(--danger); }
+        .rem-admin-item { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 12px 4px; border-bottom: 1px solid var(--surface-alt); }
+        .rem-admin-item:last-child { border-bottom: 0; }
+        .rem-admin-item.off { opacity: .55; }
+        .rem-admin-item .info { flex: 1; min-width: 200px; }
+        .rem-admin-item .info b { display: block; font-size: 0.95rem; }
+        .rem-admin-item .info span { font-size: 0.8rem; color: var(--ink-soft); }
+        .rem-form-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+        @media (max-width: 700px) { .rem-form-grid { grid-template-columns: 1fr; } }
 </style>
 </head>
 <body>
@@ -967,6 +988,7 @@
             sessions: [],
             classes: [...FIXED_CLASSES],
             announcements: [],
+            reminders: [],
             chats: [],
             aiSettings: { apiKey: '', model: 'google/gemini-2.0-flash-exp:free' }
         };
@@ -1492,6 +1514,7 @@
                 sessions: [],
                 classes: [...FIXED_CLASSES],
                 announcements: [],
+                reminders: [],
                 chats: []
             };
         }
@@ -1535,6 +1558,7 @@
                     data.sessions = val.sessions || [];
                     data.classes = [...FIXED_CLASSES];
                     data.announcements = val.announcements || [];
+                    data.reminders = val.reminders || [];
                     data.chats = val.chats || [];
                     if (val.aiSettings) {
                         data.aiSettings = val.aiSettings;
@@ -1574,6 +1598,7 @@
                     sessions: data.sessions,
                     classes: [...FIXED_CLASSES],
                     announcements: data.announcements,
+                    reminders: data.reminders || [],
                     chats: data.chats,
                     aiSettings: openRouterConfig
                 });
@@ -1900,6 +1925,7 @@ ${activityLines || 'Belum ada riwayat aktivitas tercatat.'}`;
         // ================================================================
         function render() {
             if (!currentUser || !dataLoaded) return;
+            if (currentUser.role !== 'admin' && currentTab === 'ai') currentTab = 'dashboard'; // Asisten AI khusus guru
             renderSidebar();
             renderTopbar();
             akRefreshAvatar();
@@ -1932,8 +1958,7 @@ ${activityLines || 'Belum ada riwayat aktivitas tercatat.'}`;
                 menu = [
                     { id: 'dashboard', label: 'Dashboard Ananda' },
                     { id: 'leaderboard', label: 'Papan Peringkat' },
-                    { id: 'ai', label: '✨ Rekap & Saran AI' },
-                    { id: 'administrasi', label: 'Administrasi & Bukti' },
+                    { id: 'administrasi', label: 'Administrasi & Bukti', badge: remPendingCount(currentUser.studentId || currentStudentId) },
                     { id: 'pengumuman', label: 'Galeri & Pengumuman' },
                     { id: 'chat', label: '💬 Chat & Masukan', badge: chatCount },
                     { id: 'akun', label: '👤 Akun Saya' },
@@ -2281,6 +2306,114 @@ ${activityLines || 'Belum ada riwayat aktivitas tercatat.'}`;
         });
         window.addEventListener('pagehide', camStop);
 
+
+        // ================================================================
+        //  PENGINGAT PEMBAYARAN ADMINISTRASI (admin buat -> tampil di dashboard wali murid)
+        // ================================================================
+        let remDraft = {};
+        function remMonthLabel(mk) { const [y, m] = String(mk || '').split('-').map(Number); return y ? new Date(y, m - 1, 1).toLocaleDateString('id-ID', { month: 'long', year: 'numeric' }) : '-'; }
+        function remDateLabel(d) { if (!d) return ''; const [y, m, dd] = d.split('-').map(Number); return new Date(y, m - 1, dd).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }); }
+        function remDaysLeft(due) { if (!due) return null; const [y, m, d] = due.split('-').map(Number); const t = new Date(); t.setHours(0, 0, 0, 0); return Math.round((new Date(y, m - 1, d) - t) / 86400000); }
+        function remPayStatus(stu, mk) { return (stu && stu.payments && stu.payments[mk] && stu.payments[mk].status) || 'belum'; }
+        function remTargetName(r) { return r.target === 'all' ? 'Semua wali murid' : ((data.students[r.target] || {}).name ? 'Wali ' + data.students[r.target].name : '(santri dihapus)'); }
+        function remForStudent(stuId) {
+            return (data.reminders || []).filter(r => r.active !== false && (r.target === 'all' || r.target === stuId) && remPayStatus(data.students[stuId], r.month) !== 'lunas')
+                .sort((a, b) => (a.dueDate || '9999').localeCompare(b.dueDate || '9999'));
+        }
+        function remDue(r) {
+            const n = remDaysLeft(r.dueDate);
+            if (n === null) return { txt: '', tone: '' };
+            if (n < 0) return { txt: `terlambat ${-n} hari`, tone: 'late' };
+            if (n === 0) return { txt: 'jatuh tempo HARI INI', tone: 'late' };
+            if (n <= 3) return { txt: `${n} hari lagi`, tone: 'soon' };
+            return { txt: `${n} hari lagi`, tone: '' };
+        }
+        // Kartu pengingat di dashboard wali murid
+        function remMuridHtml() {
+            const id = currentUser.studentId || currentStudentId;
+            if (!id || !data.students[id]) return '';
+            return remForStudent(id).map(r => {
+                const st = remPayStatus(data.students[id], r.month), du = remDue(r);
+                const wait = st === 'menunggu';
+                const tone = wait ? 'wait' : du.tone;
+                return `<div class="rem-card ${tone}">
+                  <div class="rem-ico">${wait ? '⏳' : du.tone === 'late' ? '🚨' : '💳'}</div>
+                  <div class="rem-body">
+                    <div class="rem-title">${akEsc(r.title || 'Pengingat Pembayaran')}</div>
+                    <div class="rem-msg">${wait ? 'Bukti pembayaran sudah diterima dan sedang menunggu verifikasi Ustadz. Jazakumullah khairan.' : akEsc(r.message || '')}</div>
+                    <div class="rem-meta">
+                      <span>📅 Periode: ${remMonthLabel(r.month)}</span>
+                      ${r.nominal ? `<span>💰 ${akEsc(r.nominal)}</span>` : ''}
+                      ${r.dueDate ? `<span class="${du.tone === 'late' ? 'due' : ''}">⏰ Jatuh tempo: ${remDateLabel(r.dueDate)} (${du.txt})</span>` : ''}
+                    </div>
+                  </div>
+                  ${wait ? '' : `<button type="button" class="btn btn-sm" data-rem="pay" data-m="${akEsc(r.month)}">Bayar / Upload Bukti</button>`}
+                </div>`;
+            }).join('');
+        }
+        // Panel pembuat pengingat di halaman Administrasi (admin)
+        function remAdminHtml() {
+            const d = Object.assign({ title: 'Pengingat Pembayaran SPP / Infaq', month: getCurrentMonthKey(), dueDate: '', nominal: '', target: 'all',
+                message: "Assalamu'alaikum Bapak/Ibu, mohon kesediaannya menyelesaikan pembayaran administrasi bulan ini. Setelah transfer, silakan unggah bukti pembayaran di menu Administrasi & Bukti. Jazakumullah khairan." }, remDraft);
+            const stuOpts = Object.values(data.students).sort((a, b) => a.name.localeCompare(b.name))
+                .map(s => `<option value="${akEsc(s.id)}" ${d.target === s.id ? 'selected' : ''}>${akEsc(s.name)}</option>`).join('');
+            const list = [...(data.reminders || [])].sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+            return `
+            <div class="card">
+              <div class="card-header"><h3>🔔 Pengingat Pembayaran</h3><span class="sub">Tampil otomatis di dashboard wali murid sampai statusnya Lunas</span></div>
+              <div class="form-group"><label>Judul</label><input type="text" data-remf="title" value="${akEsc(d.title)}"></div>
+              <div class="rem-form-grid">
+                <div class="form-group"><label>Bulan Tagihan</label><input type="month" data-remf="month" value="${akEsc(d.month)}"></div>
+                <div class="form-group"><label>Batas Jatuh Tempo</label><input type="date" data-remf="dueDate" value="${akEsc(d.dueDate)}"></div>
+                <div class="form-group"><label>Nominal</label><input type="text" data-remf="nominal" value="${akEsc(d.nominal)}" placeholder="Rp 150.000"></div>
+              </div>
+              <div class="form-group"><label>Ditujukan Kepada</label>
+                <select data-remf="target"><option value="all" ${d.target === 'all' ? 'selected' : ''}>Semua wali murid</option>${stuOpts}</select></div>
+              <div class="form-group"><label>Pesan</label><textarea data-remf="message">${akEsc(d.message)}</textarea></div>
+              <div class="ak-err" id="remErr"></div>
+              <button type="button" class="btn" data-rem="create">🔔 Buat Pengingat</button>
+              ${list.length ? `<div style="margin-top:22px;"><div style="font-weight:700;margin-bottom:6px;">Pengingat yang sudah dibuat (${list.length})</div>` + list.map(r => {
+                const tg = remTargets(r), belum = tg.filter(s => remPayStatus(s, r.month) !== 'lunas').length;
+                return `<div class="rem-admin-item ${r.active === false ? 'off' : ''}">
+                  <div class="info"><b>${akEsc(r.title)}</b>
+                    <span>${remMonthLabel(r.month)}${r.dueDate ? ' · jatuh tempo ' + remDateLabel(r.dueDate) : ''}${r.nominal ? ' · ' + akEsc(r.nominal) : ''} · ${akEsc(remTargetName(r))}<br>
+                    ${belum} dari ${tg.length} santri belum lunas · ${r.active === false ? 'Nonaktif' : 'Aktif (terlihat wali murid)'}</span></div>
+                  <button type="button" class="btn btn-secondary btn-sm" data-rem="toggle" data-id="${akEsc(r.id)}">${r.active === false ? 'Aktifkan' : 'Nonaktifkan'}</button>
+                  <button type="button" class="btn btn-sm" style="background:var(--danger);" data-rem="del" data-id="${akEsc(r.id)}">Hapus</button>
+                </div>`;
+              }).join('') + '</div>' : ''}
+            </div>`;
+        }
+        function remTargets(r) { return r.target === 'all' ? Object.values(data.students) : [data.students[r.target]].filter(Boolean); }
+        function remPendingCount(stuId) { return stuId && data.students[stuId] ? remForStudent(stuId).filter(r => remPayStatus(data.students[stuId], r.month) !== 'menunggu').length : 0; }
+
+        async function remCreate() {
+            const err = document.getElementById('remErr'); err.textContent = '';
+            const d = Object.assign({ title: 'Pengingat Pembayaran SPP / Infaq', month: getCurrentMonthKey(), dueDate: '', nominal: '', target: 'all', message: '' }, remDraft);
+            // ambil nilai langsung dari form (jaga-jaga bila draft belum terisi)
+            document.querySelectorAll('[data-remf]').forEach(el => { d[el.dataset.remf] = el.value; });
+            if (!d.title.trim()) { err.textContent = 'Judul wajib diisi.'; return; }
+            if (!d.month) { err.textContent = 'Pilih bulan tagihan.'; return; }
+            if (d.target !== 'all' && !data.students[d.target]) { err.textContent = 'Santri tujuan tidak ditemukan.'; return; }
+            data.reminders = data.reminders || [];
+            data.reminders.unshift({ id: 'rem_' + Date.now().toString(36), title: d.title.trim(), month: d.month, dueDate: d.dueDate || '', nominal: d.nominal.trim(),
+                message: d.message.trim(), target: d.target, active: true, createdAt: new Date().toISOString() });
+            if (await saveDataToFirebase()) { remDraft = {}; render(); showToast('Pengingat dibuat. Wali murid akan melihatnya di dashboard.', 'success'); }
+            else data.reminders.shift();
+        }
+        document.addEventListener('input', e => { const f = e.target && e.target.dataset && e.target.dataset.remf; if (f) remDraft[f] = e.target.value; });
+        document.addEventListener('change', e => { const f = e.target && e.target.dataset && e.target.dataset.remf; if (f) remDraft[f] = e.target.value; });
+        document.addEventListener('click', async e => {
+            const b = e.target.closest('[data-rem]'); if (!b || !currentUser) return;
+            const a = b.dataset.rem, id = b.dataset.id;
+            if (a === 'pay') { currentAdminMonth = b.dataset.m; currentTab = 'administrasi'; render(); window.scrollTo(0, 0); return; }
+            if (currentUser.role !== 'admin') return;
+            if (a === 'create') remCreate();
+            else if (a === 'toggle') { const r = (data.reminders || []).find(x => x.id === id); if (r) { r.active = r.active === false; if (await saveDataToFirebase()) render(); } }
+            else if (a === 'del') showConfirmModal('Hapus Pengingat', 'Pengingat ini akan dihapus dan tidak lagi tampil di dashboard wali murid.', async () => {
+                data.reminders = (data.reminders || []).filter(x => x.id !== id); if (await saveDataToFirebase()) { render(); showToast('Pengingat dihapus.', 'success'); } });
+        });
+
         // ===== HERO: SELAMAT DATANG + TANGGAL MASEHI/HIJRIAH + BANNER PENYEMANGAT =====
         const HERO_BANNERS = [1,2,3,4,5,6].map(n => `banners/banner-${n}.jpg`);
         let heroIdx = Math.floor(Math.random() * HERO_BANNERS.length);
@@ -2384,14 +2517,14 @@ ${activityLines || 'Belum ada riwayat aktivitas tercatat.'}`;
                     case 'akun': container.innerHTML = renderAkun(); break;
                     case 'dashboard': container.innerHTML = renderMuridDashboard(); break;
                     case 'leaderboard': container.innerHTML = renderLeaderboard(); break;
-                    case 'ai': container.innerHTML = renderAIAssistant(); break;
                     case 'administrasi': container.innerHTML = renderMuridAdministrasi(); break;
                     case 'pengumuman': container.innerHTML = renderPengumuman(); break;
                     case 'chat': container.innerHTML = renderChatForum(); break;
                     default: container.innerHTML = renderMuridDashboard();
                 }
             }
-            if (currentTab === 'dashboard') container.innerHTML = heroWelcomeHtml() + container.innerHTML;
+            if (currentTab === 'dashboard') container.innerHTML = heroWelcomeHtml() + (isAdmin ? '' : remMuridHtml()) + container.innerHTML;
+            if (currentTab === 'administrasi' && isAdmin) container.innerHTML = remAdminHtml() + container.innerHTML;
             bindEvents();
             if (currentTab === 'akun') akOnShow();
             heroInit();

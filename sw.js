@@ -1,5 +1,5 @@
 // Service worker Daruttahsin — network-first, cache sebagai cadangan saat offline
-const CACHE = 'daruttahsin-v4';
+const CACHE = 'daruttahsin-v5';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './bg-login.jpg', ...[1,2,3,4,5,6].map(n => `./banners/banner-${n}.jpg`)];
 
 self.addEventListener('install', e => {
