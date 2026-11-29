@@ -1,0 +1,19 @@
+{
+  "name": "Daruttahsin — Aplikasi Tahfizh",
+  "short_name": "Daruttahsin",
+  "description": "Aplikasi laporan harian tahsin, murajaah, dan ziyadah hafalan santri Daruttahsin.",
+  "lang": "id",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
+  "id": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0b5a3f",
+  "theme_color": "#0b5a3f",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

@@ -3,6 +3,14 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0b5a3f" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Daruttahsin" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png" />
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
     <title>Daruttahsin — Aplikasi Tahfizh</title>
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
@@ -72,7 +80,8 @@
             position: fixed;
             inset: 0;
             z-index: 1000;
-            background: linear-gradient(135deg, #e2ede7 0%, #f2f5f1 50%, #fbf2e3 100%);
+            background: linear-gradient(180deg, rgba(255,255,255,0.10) 0%, rgba(11,90,63,0.10) 100%),
+                        url('bg-login.jpg') center 60% / cover no-repeat, #e2ede7;
             display: flex;
             align-items: center;
             justify-content: center;
@@ -83,8 +92,8 @@
         #loginPage.hidden { opacity: 0; transform: scale(1.03); pointer-events: none; }
 
         .login-card {
-            background: rgba(255, 255, 255, 0.78);
-            backdrop-filter: blur(30px);
+            background: rgba(255, 255, 255, 0.84);
+            backdrop-filter: blur(22px);
             -webkit-backdrop-filter: blur(30px);
             border: 1px solid rgba(255, 255, 255, 0.8);
             padding: 36px 36px;
@@ -660,7 +669,65 @@
         .target-summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-top: 12px; }
         .target-mini-card { background: var(--surface-alt); border-radius: var(--radius-sm); padding: 14px; border: 1.5px solid transparent; }
         .target-mini-card.achieved { background: var(--primary-soft); border-color: var(--primary); }
-    </style>
+    
+        /* ===== HERO SELAMAT DATANG + BANNER PENYEMANGAT ===== */
+        .hero-wrap { margin-bottom: 20px; border-radius: var(--radius-lg); overflow: hidden; background: #fff; box-shadow: 0 10px 30px rgba(34,43,38,0.08); border: 1px solid rgba(45,90,69,0.10); }
+        .hero-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; padding: 18px 22px; color: #fff;
+            background: linear-gradient(120deg, #0b5a3f 0%, #2d5a45 55%, #3d7a5a 100%); }
+        .hero-greet small { display: block; font-size: 0.78rem; letter-spacing: 0.04em; color: #f3c75a; font-weight: 700; margin-bottom: 2px; }
+        .hero-greet h2 { font-family: var(--font-display); font-size: 1.35rem; font-weight: 800; line-height: 1.25; margin: 0; }
+        .hero-greet p { margin: 4px 0 0; font-size: 0.86rem; color: #d6eadf; }
+        .hero-date { text-align: right; font-size: 0.84rem; line-height: 1.5; }
+        .hero-date .hero-clock { font-family: 'IBM Plex Mono', monospace; font-size: 1.45rem; font-weight: 600; letter-spacing: 0.02em; color: #f3c75a; line-height: 1.2; }
+        .hero-date .hero-hijri { color: #f3c75a; font-weight: 600; }
+        .hero-slider { position: relative; width: 100%; aspect-ratio: 2 / 1; background: #f6efe0; overflow: hidden; touch-action: pan-y; }
+        .hero-slider img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 0.9s ease; }
+        .hero-slider img.active { opacity: 1; }
+        .hero-dots { position: absolute; left: 0; right: 0; bottom: 10px; display: flex; justify-content: center; gap: 7px; }
+        .hero-dots button { width: 9px; height: 9px; border-radius: 50%; border: 0; padding: 0; cursor: pointer; background: rgba(11,90,63,0.35); transition: all .3s; }
+        .hero-dots button.active { width: 24px; border-radius: 6px; background: #c2872e; }
+        @media (max-width: 600px) {
+            .hero-top { padding: 14px 16px; }
+            .hero-greet h2 { font-size: 1.12rem; }
+            .hero-date { text-align: left; width: 100%; }
+            .hero-date .hero-clock { font-size: 1.25rem; }
+        }
+
+        /* ===== PENGATURAN AKUN + KAMERA FOTO ===== */
+        .ak-avatar { width: 44px; height: 44px; border-radius: 50%; flex: none; overflow: hidden; display: flex; align-items: center; justify-content: center;
+            background: var(--primary-soft); color: var(--primary); font-family: var(--font-display); font-weight: 800; font-size: 1.05rem; text-transform: uppercase; }
+        .ak-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+        .ak-avatar.sm { width: 32px; height: 32px; font-size: 0.85rem; margin-left: -8px; cursor: pointer; }
+        .ak-avatar.lg { width: 96px; height: 96px; font-size: 2rem; box-shadow: 0 6px 18px rgba(34,43,38,0.15); }
+        .ak-self { display: flex; flex-wrap: wrap; gap: 18px; align-items: center; }
+        .ak-self .ak-meta h3 { font-family: var(--font-display); font-size: 1.15rem; margin: 0 0 2px; }
+        .ak-self .ak-meta div { font-size: 0.84rem; color: var(--ink-soft); }
+        .ak-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+        .ak-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 14px; padding: 12px 4px; border-bottom: 1px solid var(--surface-alt); }
+        .ak-row:last-child { border-bottom: 0; }
+        .ak-row .ak-info { flex: 1; min-width: 180px; }
+        .ak-row .ak-info b { display: block; font-size: 0.95rem; }
+        .ak-row .ak-info span { font-size: 0.8rem; color: var(--ink-soft); }
+        .ak-pw { font-family: 'IBM Plex Mono', monospace; font-size: 0.82rem; background: var(--surface-alt); padding: 5px 10px; border-radius: 8px; min-width: 96px; text-align: center; cursor: pointer; border: 0; color: var(--ink); }
+        .ak-row .ak-btns { display: flex; gap: 6px; }
+        .ak-pwbox { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+        @media (max-width: 700px) { .ak-pwbox { grid-template-columns: 1fr; } }
+        .ak-err { color: var(--danger); font-size: 0.84rem; font-weight: 600; min-height: 18px; margin: 4px 0 8px; }
+        .ak-ed-photo { display: flex; align-items: center; gap: 16px; margin-bottom: 16px; }
+
+        #camOverlay { position: fixed; inset: 0; z-index: 100000; background: #0c1511; display: none; flex-direction: column; align-items: center; justify-content: center; color: #fff; padding: 16px; }
+        #camOverlay.show { display: flex; }
+        #camOverlay h3 { font-family: var(--font-display); margin: 0 0 12px; font-size: 1.1rem; }
+        .cam-stage { position: relative; width: min(86vw, 420px); aspect-ratio: 1 / 1; border-radius: 24px; overflow: hidden; background: #000; box-shadow: 0 10px 40px rgba(0,0,0,.5); }
+        .cam-stage video, .cam-stage img { width: 100%; height: 100%; object-fit: cover; display: block; }
+        .cam-guide { position: absolute; inset: 10%; border: 3px dashed rgba(243,199,90,.8); border-radius: 50%; pointer-events: none; }
+        .cam-msg { margin: 12px 0 0; max-width: 420px; text-align: center; font-size: 0.88rem; color: #cfe9dc; min-height: 20px; }
+        .cam-btns { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 16px; }
+        .cam-btns button { border: 0; border-radius: 100px; padding: 12px 20px; font-weight: 700; font-size: 0.9rem; cursor: pointer; font-family: inherit; }
+        .cam-shoot { background: #f3c75a; color: #3a2a00; }
+        .cam-sec { background: rgba(255,255,255,.14); color: #fff; }
+        .cam-ok { background: #3d9a6a; color: #fff; }
+</style>
 </head>
 <body>
     <div id="loginPage">
@@ -748,6 +815,7 @@
                 <button class="hamburger" id="hamburgerBtn">&#9776;</button>
                 <div class="topbar-title" id="pageTitle">Beranda</div>
                 <div class="topbar-user">
+                    <span class="ak-avatar sm" id="userAvatar" data-akun="goto" title="Akun saya"></span>
                     <span id="userNameDisplay">Admin</span>
                     <span class="role-badge" id="userRoleBadge">Admin</span>
                 </div>
@@ -1834,6 +1902,8 @@ ${activityLines || 'Belum ada riwayat aktivitas tercatat.'}`;
             if (!currentUser || !dataLoaded) return;
             renderSidebar();
             renderTopbar();
+            akRefreshAvatar();
+            akPhotoSync();
             renderPage();
             updateSidebarState();
         }
@@ -1856,6 +1926,7 @@ ${activityLines || 'Belum ada riwayat aktivitas tercatat.'}`;
                     { id: 'chat', label: '💬 Chat & Masukan', badge: chatCount },
                     { id: 'administrasi', label: 'Administrasi' },
                     { id: 'laporan', label: 'Laporan' },
+                    { id: 'akun', label: '⚙️ Pengaturan Akun' },
                 ];
             } else {
                 menu = [
@@ -1865,6 +1936,7 @@ ${activityLines || 'Belum ada riwayat aktivitas tercatat.'}`;
                     { id: 'administrasi', label: 'Administrasi & Bukti' },
                     { id: 'pengumuman', label: 'Galeri & Pengumuman' },
                     { id: 'chat', label: '💬 Chat & Masukan', badge: chatCount },
+                    { id: 'akun', label: '👤 Akun Saya' },
                 ];
             }
             nav.innerHTML = menu.map(m =>
@@ -1897,9 +1969,395 @@ ${activityLines || 'Belum ada riwayat aktivitas tercatat.'}`;
                 pengumuman: 'Galeri Kegiatan & Pengumuman',
                 administrasi: 'Administrasi & Bukti Transfer',
                 ai: 'Asisten AI Daruttahsin',
-                chat: 'Chat & Kotak Masukan'
+                chat: 'Chat & Kotak Masukan',
+                akun: isAdmin ? 'Pengaturan Akun' : 'Akun Saya'
             };
             document.getElementById('pageTitle').textContent = titles[currentTab] || 'Beranda';
+        }
+
+
+
+        // ================================================================
+        //  PENGATURAN AKUN (admin lihat & edit akun) + KAMERA FOTO PROFIL
+        // ================================================================
+        let userPhotos = {};          // { username: dataURL } disimpan terpisah di Firebase: userPhotos/
+        let akPhotoFor = null, akAllLoaded = false, akEdit = null;
+
+        const akEsc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        const akKey = u => String(u).replace(/[.#$\[\]\/]/g, '_');
+        const akVal = id => (document.getElementById(id) || {}).value || '';
+
+        function akAvatarHtml(username, name, cls, photoOverride) {
+            const photo = photoOverride !== undefined ? photoOverride : userPhotos[akKey(username)];
+            const ch = akEsc(((name || username || '?').replace(/^Wali\s+/i, '').trim()[0]) || '?');
+            return `<div class="ak-avatar ${cls || ''}">${photo ? `<img src="${photo}" alt="Foto ${akEsc(name || username)}">` : ch}</div>`;
+        }
+        function akRefreshAvatar() {
+            const el = document.getElementById('userAvatar');
+            if (!el || !currentUser) return;
+            const photo = userPhotos[akKey(currentUser.username)];
+            const ch = (((currentUser.name || currentUser.username || '?').replace(/^Wali\s+/i, '').trim()[0]) || '?');
+            el.className = 'ak-avatar sm';
+            el.innerHTML = photo ? `<img src="${photo}" alt="Foto saya">` : akEsc(ch);
+        }
+        function akPhotoSync() {
+            if (!currentUser || akPhotoFor === currentUser.username) return;
+            if (akPhotoFor) { db.ref('userPhotos/' + akKey(akPhotoFor)).off(); userPhotos = {}; akAllLoaded = false; } // ganti akun: bersihkan cache foto
+            akPhotoFor = currentUser.username;
+            const k = akKey(currentUser.username);
+            db.ref('userPhotos/' + k).on('value', snap => {
+                if (snap.val()) userPhotos[k] = snap.val(); else delete userPhotos[k];
+                akRefreshAvatar();
+                if (currentTab === 'akun') renderPage();
+            });
+        }
+        function akOnShow() {
+            if (currentUser.role === 'admin' && !akAllLoaded) {
+                akAllLoaded = true;
+                db.ref('userPhotos').once('value').then(s => { Object.assign(userPhotos, s.val() || {}); if (currentTab === 'akun') renderPage(); })
+                    .catch(() => { akAllLoaded = false; });
+            }
+        }
+        async function akSavePhoto(username, dataUrl) {
+            const k = akKey(username);
+            try {
+                if (dataUrl) { await db.ref('userPhotos/' + k).set(dataUrl); userPhotos[k] = dataUrl; }
+                else { await db.ref('userPhotos/' + k).remove(); delete userPhotos[k]; }
+                return true;
+            } catch (e) { console.error(e); showToast('Gagal menyimpan foto ke server.', 'error'); return false; }
+        }
+        const akAdminCount = () => Object.values(users).filter(u => u.role === 'admin').length;
+
+        // ---------- Halaman ----------
+        function renderAkun() {
+            const me = currentUser, isAdmin = me.role === 'admin';
+            const stu = !isAdmin && me.studentId ? getStudent(me.studentId) : null;
+            let html = `
+            <div class="card">
+              <div class="card-header"><h3>Akun Saya</h3></div>
+              <div class="ak-self">
+                ${akAvatarHtml(me.username, me.name, 'lg')}
+                <div class="ak-meta">
+                  <h3>${akEsc(me.name || me.username)}</h3>
+                  <div>Username: <b>${akEsc(me.username)}</b> · ${isAdmin ? 'Ustadz (Admin)' : 'Wali Murid'}</div>
+                  ${stu ? `<div>Santri: <b>${akEsc(stu.name)}</b> (${akEsc(stu.class || '-')})</div>` : ''}
+                  <div class="ak-actions">
+                    <button type="button" class="btn btn-sm" data-akun="selfcam">📷 Ambil Foto</button>
+                    ${userPhotos[akKey(me.username)] ? '<button type="button" class="btn btn-secondary btn-sm" data-akun="selfrm">Hapus Foto</button>' : ''}
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-header"><h3>Ganti Password</h3></div>
+              <div class="ak-pwbox">
+                <div class="form-group"><label>Password Lama</label><input type="password" id="akOldPw" autocomplete="current-password"></div>
+                <div class="form-group"><label>Password Baru</label><input type="password" id="akNewPw" autocomplete="new-password" placeholder="Minimal 4 karakter"></div>
+                <div class="form-group"><label>Ulangi Password Baru</label><input type="password" id="akNewPw2" autocomplete="new-password"></div>
+              </div>
+              <div class="ak-err" id="akSelfErr"></div>
+              <button type="button" class="btn btn-sm" data-akun="selfpass">Simpan Password</button>
+            </div>`;
+            if (isAdmin) {
+                const list = Object.entries(users).sort((a, b) => (a[1].role === b[1].role ? a[0].localeCompare(b[0]) : a[1].role === 'admin' ? -1 : 1));
+                html += `
+                <div class="card">
+                  <div class="card-header" style="flex-wrap:wrap;gap:10px;"><h3>Daftar Akun (${list.length})</h3>
+                    <button type="button" class="btn btn-gold btn-sm" data-akun="add">+ Tambah Akun</button></div>
+                  <div class="form-group"><input type="text" id="akSearch" placeholder="Cari nama, username, atau santri..." oninput="akFilter(this.value)"></div>
+                  <div id="akList">` + list.map(([u, r]) => {
+                    const s = r.studentId ? getStudent(r.studentId) : null;
+                    const q = (u + ' ' + (r.name || '') + ' ' + (s ? s.name : '')).toLowerCase();
+                    return `<div class="ak-row" data-q="${akEsc(q)}">
+                      ${akAvatarHtml(u, r.name)}
+                      <div class="ak-info"><b>${akEsc(r.name || u)}</b>
+                        <span>@${akEsc(u)} · <span class="badge-status ${r.role === 'admin' ? 'sangat-baik' : 'verifikasi'}" style="padding:2px 9px;">${r.role === 'admin' ? 'Admin' : 'Wali Murid'}</span>${s ? ' · Santri: ' + akEsc(s.name) : ''}</span></div>
+                      <button type="button" class="ak-pw" data-akun="togglepw" data-u="${akEsc(u)}" data-shown="0" title="Ketuk untuk lihat / sembunyikan password">••••••••</button>
+                      <div class="ak-btns">
+                        <button type="button" class="btn btn-secondary btn-sm" data-akun="edit" data-u="${akEsc(u)}">Edit</button>
+                        ${u === me.username ? '' : `<button type="button" class="btn btn-sm" style="background:var(--danger);" data-akun="del" data-u="${akEsc(u)}">Hapus</button>`}
+                      </div>
+                    </div>`;
+                }).join('') + `</div></div>`;
+            }
+            return html;
+        }
+        function akFilter(q) {
+            q = (q || '').toLowerCase().trim();
+            document.querySelectorAll('#akList .ak-row').forEach(r => { r.style.display = !q || r.dataset.q.includes(q) ? '' : 'none'; });
+        }
+
+        // ---------- Editor akun (admin) ----------
+        function akOpenEditor(orig) {
+            const rec = orig ? users[orig] : { role: 'murid', name: '', password: '' };
+            if (orig && !rec) return;
+            akEdit = { orig: orig || null, photo: undefined };
+            const isSelf = orig && orig === currentUser.username;
+            const stuOpts = Object.values(data.students).sort((a, b) => a.name.localeCompare(b.name))
+                .map(s => `<option value="${akEsc(s.id)}" ${rec.studentId === s.id ? 'selected' : ''}>${akEsc(s.name)} — ${akEsc(s.class || '-')}</option>`).join('');
+            showModal(orig ? 'Edit Akun' : 'Tambah Akun', `
+              <div style="max-height:68vh;overflow-y:auto;padding-right:4px;">
+                <div class="ak-ed-photo">
+                  <div id="akEdPhoto">${akAvatarHtml(orig || '?', rec.name)}</div>
+                  <div class="ak-actions" style="margin:0;">
+                    <button type="button" class="btn btn-sm" data-akun="edcam">📷 Ambil Foto</button>
+                    <button type="button" class="btn btn-secondary btn-sm" data-akun="edrm">Hapus Foto</button>
+                  </div>
+                </div>
+                <div class="form-group"><label>Nama Tampilan</label><input type="text" id="akEdName" value="${akEsc(rec.name || '')}" placeholder="Contoh: Wali Ahmad"></div>
+                <div class="form-group"><label>Username (untuk login)</label><input type="text" id="akEdUser" value="${akEsc(orig || '')}" placeholder="huruf kecil, angka, underscore" autocapitalize="off"></div>
+                <div class="form-group"><label>Password</label>
+                  <div style="display:flex;gap:8px;"><input type="password" id="akEdPw" value="${akEsc(rec.password || '')}" autocomplete="new-password">
+                  <button type="button" class="btn btn-secondary btn-sm" data-akun="edpw">Lihat</button></div></div>
+                <div class="form-group"><label>Peran</label>
+                  <select id="akEdRole" ${isSelf ? 'disabled' : ''}><option value="murid" ${rec.role !== 'admin' ? 'selected' : ''}>Wali Murid</option><option value="admin" ${rec.role === 'admin' ? 'selected' : ''}>Admin (Ustadz)</option></select>
+                  ${isSelf ? '<small style="color:var(--ink-faint);">Peran akun yang sedang Anda pakai tidak bisa diubah.</small>' : ''}</div>
+                <div class="form-group" id="akEdStuWrap"><label>Santri yang Ditautkan</label>
+                  <select id="akEdStu"><option value="">— Pilih santri —</option>${stuOpts}</select></div>
+                <div class="ak-err" id="akEdErr"></div>
+                <div style="display:flex;gap:10px;justify-content:flex-end;">
+                  <button type="button" class="btn btn-secondary btn-sm" data-akun="edcancel">Batal</button>
+                  <button type="button" class="btn btn-sm" id="akEdSaveBtn" data-akun="edsave">Simpan</button>
+                </div>
+              </div>`);
+            const roleSel = document.getElementById('akEdRole');
+            const sync = () => { document.getElementById('akEdStuWrap').style.display = roleSel.value === 'murid' ? '' : 'none'; };
+            roleSel.addEventListener('change', sync); sync();
+        }
+        function akEdPhotoRefresh() {
+            if (!akEdit) return;
+            const o = akEdit.orig, nm = akVal('akEdName') || (o && users[o] ? users[o].name : '');
+            const photo = akEdit.photo !== undefined ? akEdit.photo : (o ? userPhotos[akKey(o)] : null);
+            const box = document.getElementById('akEdPhoto');
+            if (box) box.innerHTML = akAvatarHtml(o || akVal('akEdUser') || '?', nm, '', photo || null);
+        }
+        async function akEdSave() {
+            const err = document.getElementById('akEdErr'), btn = document.getElementById('akEdSaveBtn');
+            err.textContent = '';
+            const orig = akEdit.orig;
+            const name = akVal('akEdName').trim();
+            const rawU = akVal('akEdUser').trim();
+            const uname = (orig && rawU === orig) ? orig : rawU.toLowerCase().replace(/[^a-z0-9_]/g, '');
+            const pw = akVal('akEdPw').trim();
+            const isSelf = orig && orig === currentUser.username;
+            const role = isSelf ? currentUser.role : akVal('akEdRole');
+            const stuId = akVal('akEdStu');
+            if (!name) { err.textContent = 'Nama tampilan wajib diisi.'; return; }
+            if (!uname || uname.length < 3) { err.textContent = 'Username minimal 3 karakter (huruf kecil/angka/underscore).'; return; }
+            if (uname !== orig && users[uname]) { err.textContent = 'Username sudah dipakai akun lain.'; return; }
+            if (pw.length < 4) { err.textContent = 'Password minimal 4 karakter.'; return; }
+            if (role === 'murid' && (!stuId || !data.students[stuId])) { err.textContent = 'Pilih santri yang ditautkan untuk akun wali murid.'; return; }
+            if (orig && users[orig].role === 'admin' && role !== 'admin' && akAdminCount() <= 1) { err.textContent = 'Harus ada minimal satu akun admin.'; return; }
+
+            btn.disabled = true; btn.textContent = 'Menyimpan...';
+            const rec = Object.assign({}, orig ? users[orig] : {}, { password: pw, role, name });
+            if (role === 'murid') rec.studentId = stuId; else delete rec.studentId;
+            if (orig && uname !== orig) delete users[orig];
+            users[uname] = rec;
+            const ok = await saveUsersToFirebase();
+            if (ok) {
+                // foto: pindahkan bila username diganti, atau simpan/hapus sesuai pilihan
+                if (akEdit.photo !== undefined) { await akSavePhoto(uname, akEdit.photo); if (orig && uname !== orig) await akSavePhoto(orig, null); }
+                else if (orig && uname !== orig && userPhotos[akKey(orig)]) { const p = userPhotos[akKey(orig)]; await akSavePhoto(uname, p); await akSavePhoto(orig, null); }
+                if (isSelf) { currentUser.username = uname; currentUser.name = name; akPhotoFor = null; }
+                closeModal(); akEdit = null; render();
+                showToast(orig ? 'Akun berhasil diperbarui.' : 'Akun baru berhasil dibuat.', 'success');
+            } else { btn.disabled = false; btn.textContent = 'Simpan'; }
+        }
+        function akDelete(u) {
+            if (!users[u]) return;
+            if (u === currentUser.username) { showToast('Akun yang sedang dipakai tidak bisa dihapus.', 'error'); return; }
+            if (users[u].role === 'admin' && akAdminCount() <= 1) { showToast('Harus ada minimal satu akun admin.', 'error'); return; }
+            showConfirmModal('Hapus Akun', `Akun <b>${akEsc(users[u].name || u)}</b> (@${akEsc(u)}) akan dihapus dan tidak bisa dipakai login lagi. Data santri tidak ikut terhapus.`, async () => {
+                delete users[u];
+                if (await saveUsersToFirebase()) { await akSavePhoto(u, null); render(); showToast('Akun dihapus.', 'success'); }
+            });
+        }
+        async function akSelfPass() {
+            const err = document.getElementById('akSelfErr'); err.textContent = '';
+            const old = akVal('akOldPw'), n1 = akVal('akNewPw').trim(), n2 = akVal('akNewPw2').trim();
+            const me = users[currentUser.username];
+            if (!me || me.password !== old.trim()) { err.textContent = 'Password lama tidak sesuai.'; return; }
+            if (n1.length < 4) { err.textContent = 'Password baru minimal 4 karakter.'; return; }
+            if (n1 !== n2) { err.textContent = 'Ulangi password baru tidak sama.'; return; }
+            me.password = n1;
+            if (await saveUsersToFirebase()) { ['akOldPw', 'akNewPw', 'akNewPw2'].forEach(i => { document.getElementById(i).value = ''; }); showToast('Password berhasil diganti.', 'success'); }
+        }
+
+        // ---------- Kamera foto ----------
+        let camStream = null, camFacing = 'user', camCb = null, camShot = null;
+        function camEl(id) { return document.getElementById(id); }
+        function camBuild() {
+            if (camEl('camOverlay')) return;
+            const d = document.createElement('div'); d.id = 'camOverlay';
+            d.innerHTML = `
+              <h3>Foto Akun</h3>
+              <div class="cam-stage"><video id="camVideo" playsinline autoplay muted></video><img id="camPrev" alt="Hasil foto" style="display:none;"><div class="cam-guide" id="camGuide"></div></div>
+              <div class="cam-msg" id="camMsg"></div>
+              <div class="cam-btns" id="camLive">
+                <button type="button" class="cam-sec" id="camCancel">Batal</button>
+                <button type="button" class="cam-shoot" id="camShoot">📸 Ambil Foto</button>
+                <button type="button" class="cam-sec" id="camFlip">🔄 Ganti Kamera</button>
+                <button type="button" class="cam-sec" id="camGallery">🖼️ Pilih dari Galeri</button>
+              </div>
+              <div class="cam-btns" id="camReview" style="display:none;">
+                <button type="button" class="cam-sec" id="camRetake">↩ Ulangi</button>
+                <button type="button" class="cam-ok" id="camUse">✔ Gunakan Foto</button>
+              </div>
+              <input type="file" id="camFile" accept="image/*" capture="user" style="display:none;">`;
+            document.body.appendChild(d);
+            camEl('camCancel').onclick = camClose;
+            camEl('camShoot').onclick = camShoot;
+            camEl('camFlip').onclick = () => { camFacing = camFacing === 'user' ? 'environment' : 'user'; camStart(); };
+            camEl('camGallery').onclick = () => camEl('camFile').click();
+            camEl('camRetake').onclick = () => { camShot = null; camMode('live'); camStart(); };
+            camEl('camUse').onclick = () => { const cb = camCb, shot = camShot; camClose(); if (cb && shot) cb(shot); };
+            camEl('camFile').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) camFromFile(f); };
+        }
+        function camMode(m) {
+            camEl('camLive').style.display = m === 'live' ? 'flex' : 'none';
+            camEl('camReview').style.display = m === 'review' ? 'flex' : 'none';
+            camEl('camVideo').style.display = m === 'review' ? 'none' : 'block';
+            camEl('camPrev').style.display = m === 'review' ? 'block' : 'none';
+            camEl('camGuide').style.display = m === 'review' ? 'none' : 'block';
+        }
+        function camOpen(cb) { camBuild(); camCb = cb; camShot = null; camEl('camOverlay').classList.add('show'); camMode('live'); camStart(); }
+        function camStop() { if (camStream) { camStream.getTracks().forEach(t => t.stop()); camStream = null; } }
+        function camClose() { camStop(); const o = camEl('camOverlay'); if (o) o.classList.remove('show'); }
+        async function camStart() {
+            camStop();
+            const v = camEl('camVideo'), msg = camEl('camMsg');
+            msg.textContent = 'Mengaktifkan kamera...';
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { msg.textContent = 'Kamera langsung tidak tersedia di browser ini. Gunakan tombol Galeri / Kamera HP.'; return; }
+            try {
+                camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: camFacing, width: { ideal: 1280 }, height: { ideal: 1280 } }, audio: false });
+                v.srcObject = camStream; await v.play();
+                v.style.transform = camFacing === 'user' ? 'scaleX(-1)' : 'none';
+                msg.textContent = 'Posisikan wajah di dalam lingkaran, lalu ketuk Ambil Foto.';
+            } catch (e) {
+                msg.textContent = (e && e.name === 'NotAllowedError')
+                    ? 'Izin kamera ditolak. Aktifkan izin kamera di pengaturan browser, atau pilih foto dari Galeri.'
+                    : 'Kamera tidak bisa dibuka. Anda tetap bisa memilih foto dari Galeri / Kamera HP.';
+            }
+        }
+        function camSquare(src, sw, sh, mirror) {
+            const S = 320, c = document.createElement('canvas'); c.width = c.height = S;
+            const x = c.getContext('2d'), s = Math.min(sw, sh);
+            if (mirror) { x.translate(S, 0); x.scale(-1, 1); }
+            x.drawImage(src, (sw - s) / 2, (sh - s) / 2, s, s, 0, 0, S, S);
+            return c.toDataURL('image/jpeg', 0.72);
+        }
+        function camReview(dataUrl) { camShot = dataUrl; camEl('camPrev').src = dataUrl; camStop(); camMode('review'); camEl('camMsg').textContent = 'Sudah bagus? Ketuk Gunakan Foto untuk menyimpan.'; }
+        function camShoot() {
+            const v = camEl('camVideo');
+            if (!camStream || !v.videoWidth) { camEl('camMsg').textContent = 'Kamera belum siap.'; return; }
+            camReview(camSquare(v, v.videoWidth, v.videoHeight, camFacing === 'user'));
+        }
+        function camFromFile(file) {
+            const r = new FileReader();
+            r.onload = ev => { const img = new Image(); img.onload = () => camReview(camSquare(img, img.width, img.height, false)); img.onerror = () => { camEl('camMsg').textContent = 'File gambar tidak bisa dibaca.'; }; img.src = ev.target.result; };
+            r.readAsDataURL(file);
+        }
+
+        // ---------- Penangan klik (delegasi) ----------
+        document.addEventListener('click', async (e) => {
+            const b = e.target.closest('[data-akun]'); if (!b || !currentUser) return;
+            const a = b.dataset.akun, u = b.dataset.u;
+            switch (a) {
+                case 'goto': currentTab = 'akun'; render(); break;
+                case 'selfcam': camOpen(async shot => { if (await akSavePhoto(currentUser.username, shot)) { akRefreshAvatar(); renderPage(); showToast('Foto akun tersimpan.', 'success'); } }); break;
+                case 'selfrm': if (await akSavePhoto(currentUser.username, null)) { akRefreshAvatar(); renderPage(); showToast('Foto dihapus.', 'success'); } break;
+                case 'selfpass': akSelfPass(); break;
+                case 'add': akOpenEditor(null); break;
+                case 'edit': akOpenEditor(u); break;
+                case 'del': akDelete(u); break;
+                case 'togglepw': { const shown = b.dataset.shown === '1'; b.dataset.shown = shown ? '0' : '1'; b.textContent = shown ? '••••••••' : (users[u] ? users[u].password : ''); break; }
+                case 'edcam': camOpen(shot => { akEdit.photo = shot; akEdPhotoRefresh(); }); break;
+                case 'edrm': akEdit.photo = null; akEdPhotoRefresh(); break;
+                case 'edpw': { const i = document.getElementById('akEdPw'); const t = i.type === 'password'; i.type = t ? 'text' : 'password'; b.textContent = t ? 'Sembunyikan' : 'Lihat'; break; }
+                case 'edcancel': akEdit = null; closeModal(); break;
+                case 'edsave': akEdSave(); break;
+            }
+        });
+        window.addEventListener('pagehide', camStop);
+
+        // ===== HERO: SELAMAT DATANG + TANGGAL MASEHI/HIJRIAH + BANNER PENYEMANGAT =====
+        const HERO_BANNERS = [1,2,3,4,5,6].map(n => `banners/banner-${n}.jpg`);
+        let heroIdx = Math.floor(Math.random() * HERO_BANNERS.length);
+        let heroTimer = null, heroTick = 0;
+
+        function heroHijri(d) {
+            try {
+                const p = new Intl.DateTimeFormat('id-u-ca-islamic-umalqura', { day: 'numeric', month: 'long', year: 'numeric' }).formatToParts(d);
+                const g = t => (p.find(x => x.type === t) || {}).value || '';
+                return `${g('day')} ${g('month')} ${g('year')} H`;
+            } catch (e) { return ''; }
+        }
+        function heroZone(d) {
+            const off = -d.getTimezoneOffset() / 60;
+            return off === 7 ? 'WIB' : off === 8 ? 'WITA' : off === 9 ? 'WIT' : 'GMT' + (off >= 0 ? '+' : '') + off;
+        }
+        function heroGreeting(d) {
+            const h = d.getHours();
+            return h < 11 ? 'Selamat pagi' : h < 15 ? 'Selamat siang' : h < 18 ? 'Selamat sore' : 'Selamat malam';
+        }
+        function heroWelcomeHtml() {
+            const isAdmin = currentUser.role === 'admin';
+            const stu = !isAdmin && currentUser.studentId ? getStudent(currentUser.studentId) : null;
+            const who = isAdmin ? 'Ustadz' : (stu ? 'Wali ' + stu.name : (currentUser.name || 'Wali Murid'));
+            const sub = isAdmin ? 'Semoga hari ini penuh keberkahan dalam membimbing santri.' : 'Mari pantau perkembangan bacaan dan hafalan ananda hari ini.';
+            const dots = HERO_BANNERS.map((_, k) => `<button type="button" aria-label="Banner ${k + 1}" data-hero-dot="${k}" class="${k === heroIdx ? 'active' : ''}" onclick="heroGo(${k})"></button>`).join('');
+            const imgs = HERO_BANNERS.map((src, k) => `<img src="${src}" alt="Banner penyemangat Daruttahsin ${k + 1}" class="${k === heroIdx ? 'active' : ''}" draggable="false">`).join('');
+            return `
+            <div class="hero-wrap">
+              <div class="hero-top">
+                <div class="hero-greet">
+                  <small>السلام عليكم ورحمة الله وبركاته</small>
+                  <h2><span id="heroGreet"></span>, selamat datang ${who}!</h2>
+                  <p>${sub}</p>
+                </div>
+                <div class="hero-date">
+                  <div class="hero-clock" id="heroClock">--:--:--</div>
+                  <div id="heroDateM"></div>
+                  <div class="hero-hijri" id="heroDateH"></div>
+                </div>
+              </div>
+              <div class="hero-slider" id="heroSlider">${imgs}<div class="hero-dots">${dots}</div></div>
+            </div>`;
+        }
+        function heroGo(k) {
+            heroIdx = (k + HERO_BANNERS.length) % HERO_BANNERS.length;
+            document.querySelectorAll('#heroSlider img').forEach((el, n) => el.classList.toggle('active', n === heroIdx));
+            document.querySelectorAll('[data-hero-dot]').forEach((el, n) => el.classList.toggle('active', n === heroIdx));
+            heroTick = 0;
+        }
+        function heroUpdateClock() {
+            const clock = document.getElementById('heroClock');
+            if (!clock) return;
+            const d = new Date();
+            clock.textContent = d.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }).replace(/\./g, ':') + ' ' + heroZone(d);
+            document.getElementById('heroGreet').textContent = heroGreeting(d);
+            document.getElementById('heroDateM').textContent = d.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+            document.getElementById('heroDateH').textContent = heroHijri(d);
+        }
+        function heroInit() {
+            heroUpdateClock();
+            const sl = document.getElementById('heroSlider');
+            if (sl) {
+                let x0 = null;
+                sl.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; }, { passive: true });
+                sl.addEventListener('touchend', e => {
+                    if (x0 === null) return;
+                    const dx = e.changedTouches[0].clientX - x0;
+                    if (Math.abs(dx) > 40) heroGo(heroIdx + (dx < 0 ? 1 : -1));
+                    x0 = null;
+                }, { passive: true });
+            }
+            if (heroTimer) return;
+            heroTimer = setInterval(() => {
+                heroUpdateClock();
+                if (document.getElementById('heroSlider') && ++heroTick >= 6) heroGo(heroIdx + 1); // ganti banner tiap 6 detik
+            }, 1000);
         }
 
         function renderPage() {
@@ -1907,6 +2365,7 @@ ${activityLines || 'Belum ada riwayat aktivitas tercatat.'}`;
             const isAdmin = currentUser.role === 'admin';
             if (isAdmin) {
                 switch (currentTab) {
+                    case 'akun': container.innerHTML = renderAkun(); break;
                     case 'dashboard': container.innerHTML = renderAdminDashboard(); break;
                     case 'santri': container.innerHTML = renderAdminSantri(); break;
                     case 'input': container.innerHTML = renderAdminInput(); break;
@@ -1922,6 +2381,7 @@ ${activityLines || 'Belum ada riwayat aktivitas tercatat.'}`;
                 }
             } else {
                 switch (currentTab) {
+                    case 'akun': container.innerHTML = renderAkun(); break;
                     case 'dashboard': container.innerHTML = renderMuridDashboard(); break;
                     case 'leaderboard': container.innerHTML = renderLeaderboard(); break;
                     case 'ai': container.innerHTML = renderAIAssistant(); break;
@@ -1931,7 +2391,10 @@ ${activityLines || 'Belum ada riwayat aktivitas tercatat.'}`;
                     default: container.innerHTML = renderMuridDashboard();
                 }
             }
+            if (currentTab === 'dashboard') container.innerHTML = heroWelcomeHtml() + container.innerHTML;
             bindEvents();
+            if (currentTab === 'akun') akOnShow();
+            heroInit();
         }
 
         function renderAdminDashboard() {
@@ -3272,5 +3735,52 @@ ${activityLines || 'Belum ada riwayat aktivitas tercatat.'}`;
 
         document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModal(); });
     </script>
+
+<!-- ===== PWA: banner pasang aplikasi + service worker ===== -->
+<style>
+#pwaInstallBar{position:fixed;left:12px;right:12px;bottom:12px;z-index:99999;display:none;align-items:center;gap:12px;
+ background:#0b5a3f;color:#fff;border-radius:16px;padding:12px 14px;box-shadow:0 8px 30px rgba(0,0,0,.28);
+ font-family:'DM Sans',system-ui,sans-serif;max-width:520px;margin:0 auto}
+#pwaInstallBar img{width:44px;height:44px;border-radius:11px;flex:none}
+#pwaInstallBar .pwa-txt{flex:1;min-width:0;font-size:13px;line-height:1.35}
+#pwaInstallBar .pwa-txt b{display:block;font-size:14px}
+#pwaInstallBar button{border:0;border-radius:10px;padding:9px 14px;font-weight:700;font-size:13px;cursor:pointer;font-family:inherit}
+#pwaInstallBtn{background:#f3c75a;color:#3a2a00}
+#pwaCloseBtn{background:transparent;color:#cfe9dc;padding:6px 8px!important}
+</style>
+<div id="pwaInstallBar" role="dialog" aria-label="Pasang aplikasi">
+  <img src="icons/icon-192.png" alt="Ikon Daruttahsin">
+  <div class="pwa-txt"><b>Pasang Aplikasi Daruttahsin</b><span id="pwaMsg">Buka lebih cepat langsung dari layar utama HP Anda.</span></div>
+  <button id="pwaInstallBtn" type="button">Pasang</button>
+  <button id="pwaCloseBtn" type="button" aria-label="Tutup">✕</button>
+</div>
+<script>
+(function(){
+  if('serviceWorker' in navigator){
+    window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(e){console.warn('SW gagal',e)})});
+  }
+  var bar=document.getElementById('pwaInstallBar'),btn=document.getElementById('pwaInstallBtn'),
+      close=document.getElementById('pwaCloseBtn'),msg=document.getElementById('pwaMsg'),deferred=null;
+  var standalone=window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone===true;
+  var KEY='pwaBannerDismissed',ts=0;try{ts=+localStorage.getItem(KEY)||0}catch(e){}
+  var dismissed=Date.now()-ts<3*24*3600*1000; // sembunyi 3 hari setelah ditutup
+  function show(){if(!standalone&&!dismissed)bar.style.display='flex'}
+  close.onclick=function(){bar.style.display='none';try{localStorage.setItem(KEY,Date.now())}catch(e){}};
+  window.addEventListener('beforeinstallprompt',function(e){
+    e.preventDefault();deferred=e;show();
+  });
+  btn.onclick=function(){
+    if(deferred){deferred.prompt();deferred.userChoice.finally(function(){deferred=null;bar.style.display='none'})}
+    else{alert('Buka menu browser (⋮) lalu pilih "Instal aplikasi" atau "Tambahkan ke layar utama".')}
+  };
+  window.addEventListener('appinstalled',function(){bar.style.display='none'});
+  // iPhone/Safari tidak punya prompt otomatis: tampilkan petunjuk manual
+  var ios=/iphone|ipad|ipod/i.test(navigator.userAgent)&&!window.MSStream;
+  if(ios&&!standalone){
+    msg.innerHTML='Ketuk tombol <b style="display:inline">Bagikan</b> lalu pilih <b style="display:inline">Tambah ke Layar Utama</b>.';
+    btn.style.display='none';show();
+  }
+})();
+</script>
 </body>
 </html>
